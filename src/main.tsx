@@ -18,8 +18,10 @@ import "@fontsource-variable/dm-sans";
 import "./style.css";
 import { Campus } from "./Campus";
 import { Finance } from "./Finance";
+import { Universities } from "./Universities";
 import {
-  sample,
+  examples,
+  usd,
   years,
   schedule,
   total,
@@ -109,7 +111,7 @@ function Editor({
         const fd = new FormData(e.currentTarget);
         const val = (field: string) => String(fd.get(field)).trim();
         try {
-          const next = sample.map((_, i) => {
+          const next = examples.map((_, i) => {
             const name = val("school" + i),
               cost = cents(val("cost" + i)),
               aid = cents(val("aid" + i));
@@ -138,9 +140,9 @@ function Editor({
         Use annual costs in USD, including living expenses. We assume flat costs
         and one fixed award per school, starting in Year 1.
       </p>
-      {sample.map((o, i) => (
+      {examples.map((_, i) => (
         <fieldset key={i}>
-          <h3>{o.name}</h3>
+          <h3>University {i + 1}</h3>
           <div className="grid">
             <label>
               School name
@@ -175,10 +177,7 @@ function Editor({
             </label>
             <label>
               Years paid
-              <select
-                name={"years" + i}
-                defaultValue={initial?.[i].years ?? o.years}
-              >
+              <select name={"years" + i} defaultValue={initial?.[i].years ?? 1}>
                 {years.map((y) => (
                   <option key={y} value={y}>
                     {y === 1
@@ -326,7 +325,9 @@ function App() {
     setIntl(toInternational);
     window.scrollTo(0, 0);
   }
-  const [offers, set] = useState(sample);
+  const [offers, set] = useState<Offer[]>(examples);
+  const [baseline, setBaseline] = useState<Offer[]>(examples);
+  const profile = baseline[0].source!;
   const [funds, setFunds] = useState(["67085", "73002", "68000", "12"]);
   const [custom, personal] = useState(false);
   const [choice, choose] = useState<number | null>(null);
@@ -339,6 +340,7 @@ function App() {
     set(offers.map((v, i) => (i === active ? { ...v, ...change } : v)));
   }
   function reveal(i: number) {
+    if (i >= 0) focus(i);
     choose(i);
     window.scrollTo(0, 0);
   }
@@ -361,7 +363,7 @@ function App() {
           (required === 2 ? "" : "s") +
           " (" +
           required +
-          " payments).";
+          " years of aid).";
   return (
     <>
       <header>
@@ -405,7 +407,7 @@ function App() {
       ) : start ? (
         <main className="intro">
           <h1>
-            Which offer would you{" "}
+            Which university would you{" "}
             <span>
               choose?
               <svg viewBox="0 0 200 16" aria-hidden="true">
@@ -414,11 +416,16 @@ function App() {
             </span>
           </h1>
           <p className="subtitle">
-            Pick based on the first-year cost. Then see what happens over four
-            years.
+            Compare first-year estimates after aid, then see what happens over
+            four years.
           </p>
+          <button className="profile" onClick={() => open("schools")}>
+            <PenLine />
+            {profile.major} · {profile.state} resident ·{" "}
+            {usd(profile.family_income)} family income
+          </button>
           <div className="cards">
-            {sample.map((s, i) => (
+            {baseline.map((s, i) => (
               <button
                 key={i}
                 className={"offer tone" + i}
@@ -426,50 +433,84 @@ function App() {
               >
                 <div className="landscape">
                   <Campus side={i} />
-                  <b className="badge">{s.name}</b>
+                  <b className="badge">{s.source?.location}</b>
                 </div>
                 <div className="price">
-                  <span>First-year cost</span>
+                  <h2>{s.name}</h2>
+                  <span>Estimated first year</span>
                   <strong>{money(schedule(s)[0])}</strong>
+                  <p>
+                    {money(s.cost)} cost − {money(s.aid)} aid
+                  </p>
                   <div className="pick">
-                    Choose {s.name} <ArrowRight />
+                    Explore four years <ArrowRight />
                   </div>
                 </div>
               </button>
             ))}
             <span className="vs">vs</span>
           </div>
-          <button className="skip" onClick={() => reveal(-1)}>
-            Skip to full comparison <ArrowRight />
-          </button>
+          <div className="actions">
+            <button className="dark" onClick={() => open("schools")}>
+              <PenLine />
+              Change universities
+            </button>
+            <button className="link" onClick={() => reveal(-1)}>
+              Compare both <ArrowRight />
+            </button>
+          </div>
+          <p className="fine">
+            Estimates from{" "}
+            <a
+              href="https://gradbuddy.io/colleges"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GradBuddy
+            </a>
+            {baseline === examples ? " · Sample profile, Dec 2026" : ""}. Aid is
+            not guaranteed.
+          </p>
         </main>
       ) : (
         <main className="workspace">
           <div className="row">
             <h1>Four-year comparison</h1>
-            {!custom && (
+            {custom ? (
+              <button className="link" onClick={() => open("schools")}>
+                Find universities
+              </button>
+            ) : (
               <button
                 className="link"
                 onClick={() => {
-                  set(sample);
+                  set(baseline);
                   choose(null);
                   focus(1);
                 }}
               >
                 <RotateCcw />
-                Replay
+                Universities
               </button>
             )}
           </div>
-          {choice !== null && choice >= 0 && !custom && (
+          {!custom && (
             <p className="verdict">
-              You chose Offer {choice ? "B" : "A"}. A costs $2,000 less in Year
-              1. <b>{win(delta)} over four years</b> with these awards.
+              <b>
+                {delta === 0
+                  ? "Both universities have the same four-year cost."
+                  : win(delta) + " over four years."}
+              </b>{" "}
+              GradBuddy estimates aid for the first year. Change how long it
+              lasts to test different outcomes.
+              <button className="link" onClick={() => open("schools")}>
+                Change universities or profile
+              </button>
             </p>
           )}
           <section className="paper">
             <div className="row">
-              <h2>What if my award renews?</h2>
+              <h2>What if my aid renews?</h2>
               <select
                 aria-label="Explore scholarship for"
                 className="switch"
@@ -484,8 +525,8 @@ function App() {
               </select>
             </div>
             <p>
-              {o.name} · {money(o.aid)} per payment. {offers[other].name} stays
-              at {offers[other].years} payment
+              {o.name} · {money(o.aid)} in annual aid. {offers[other].name}{" "}
+              stays at {money(offers[other].aid)} for {offers[other].years} year
               {offers[other].years > 1 ? "s" : ""}.
             </p>
             <div className="segments">
@@ -494,12 +535,18 @@ function App() {
                   key={y}
                   className={"tone" + (deltas[i] > 0 ? active : other)}
                   aria-pressed={o.years === y}
+                  disabled={!o.aid}
                   onClick={() => update({ years: y })}
                 >
                   <b>
-                    {y} payment{y === 1 ? "" : "s"}
+                    {y} year{y === 1 ? "" : "s"}
                   </b>
-                  <small>{win(deltas[i])}</small>
+                  <small>
+                    {deltas[i] === 0
+                      ? "Tie"
+                      : money(Math.abs(deltas[i])) +
+                        (deltas[i] > 0 ? " less" : " more")}
+                  </small>
                 </button>
               ))}
             </div>
@@ -547,8 +594,18 @@ function App() {
             </div>
             <p className="fine">
               Annual cost before aid ·{" "}
-              {offers.map((v) => v.name + " " + money(v.cost)).join(" / ")}.
-              Flat costs in USD. Financing charges excluded.
+              {offers
+                .map(
+                  (v) =>
+                    v.name +
+                    " " +
+                    money(v.cost) +
+                    (v.source
+                      ? " (" + v.source.housing.replaceAll("_", " ") + ")"
+                      : ""),
+                )
+                .join(" / ")}
+              . Flat costs in USD. Financing charges excluded.
             </p>
           </section>
           <section className="paper row">
@@ -589,7 +646,19 @@ function App() {
       </footer>
       {modal && (
         <Modal close={() => open("")}>
-          {modal === "edit" ? (
+          {modal === "schools" ? (
+            <Universities
+              offers={offers}
+              save={(values) => {
+                setBaseline(values);
+                set(values);
+                personal(false);
+                focus(1);
+                open("");
+                reveal(-1);
+              }}
+            />
+          ) : modal === "edit" ? (
             <Editor
               initial={custom ? offers : undefined}
               save={(values) => {
@@ -602,7 +671,7 @@ function App() {
               }}
             />
           ) : modal === "finance" ? (
-            <Finance o={o} demo={!custom} />
+            <Finance o={o} />
           ) : (
             <>
               <h2>Ask about {o.name}</h2>

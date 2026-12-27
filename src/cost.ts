@@ -1,13 +1,70 @@
+export type School = { id: string; name: string; location: string };
+export type Price = {
+  tuition: number;
+  room: number;
+  other: number;
+  grant: number;
+  housing: string;
+};
+export type Profile = { state: string; family_income: number; major: string };
 export type Offer = {
+  source?: School & Price & Profile;
   name: string;
   cost: number;
   aid: number;
   years: number;
   checked: boolean;
 };
-export const sample: Offer[] = [
-  { name: "Offer A", cost: 1600000, aid: 400000, years: 1, checked: false },
-  { name: "Offer B", cost: 1700000, aid: 300000, years: 4, checked: false },
+export function priced(source: School & Price & Profile): Offer {
+  const cost = [source.tuition, source.room, source.other].reduce(
+    (sum, n) => sum + Math.round(n * 100),
+    0,
+  );
+  const aid = Math.min(cost, Math.round(source.grant * 100));
+  if (
+    !Number.isSafeInteger(cost) ||
+    !Number.isSafeInteger(aid) ||
+    cost <= 0 ||
+    aid < 0
+  )
+    throw Error("Missing annual cost data. Choose a different school.");
+  return {
+    source,
+    name: source.name,
+    cost,
+    aid,
+    years: aid ? 4 : 1,
+    checked: false,
+  };
+}
+// GradBuddy /v1/plan estimates captured 2026-12-27. No API call or personal details required on load.
+const profile = {
+  state: "PA",
+  family_income: 100000,
+  major: "Economics",
+  housing: "on_campus",
+};
+export const examples = [
+  priced({
+    ...profile,
+    id: "216597",
+    name: "Villanova University",
+    location: "Villanova, PA",
+    tuition: 75581,
+    room: 19731,
+    other: 3357,
+    grant: 63400,
+  }),
+  priced({
+    ...profile,
+    id: "201645",
+    name: "Case Western Reserve University",
+    location: "Cleveland, OH",
+    tuition: 74279,
+    room: 20922,
+    other: 3569,
+    grant: 70240,
+  }),
 ];
 export const usd = (v: number) =>
   new Intl.NumberFormat("en-US", {
@@ -41,6 +98,20 @@ export function compare(offers: Offer[], active: number) {
   return { deltas, required, delta: deltas[offers[active].years - 1] };
 }
 export function question(o: Offer, required?: number) {
+  if (o.source)
+    return (
+      "Subject — Estimated aid at " +
+      o.name +
+      "\n\nDear Financial Aid Office,\n\nI am comparing colleges and saw an estimate of " +
+      money(o.aid) +
+      " in first-year aid. Could you help me verify what I may qualify for? " +
+      (required && required > 1
+        ? "My comparison depends on receiving this amount for at least " +
+          required +
+          " years. "
+        : "") +
+      "Which grants are renewable, and what income, GPA, enrollment and application deadlines apply each year?\n\nThank you!"
+    );
   const note =
     required && required > 1
       ? "My comparison shows that I need this scholarship for at least " +

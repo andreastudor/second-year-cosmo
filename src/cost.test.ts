@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import {
-  sample,
+  examples,
   compare,
   schedule,
   total,
@@ -8,7 +8,36 @@ import {
   question,
   years,
 } from "./cost";
-import { makePlan } from "../api/gradbuddy";
+import { makePlan, extractPrice } from "../api/gradbuddy";
+const sample = [
+  { name: "First", cost: 1600000, aid: 400000, years: 1, checked: false },
+  { name: "Second", cost: 1700000, aid: 300000, years: 4, checked: false },
+];
+test("GradBuddy examples use campus costs minus aid for one profile", () => {
+  expect(examples.map((o) => schedule(o)[0])).toEqual([3526900, 2853000]);
+  expect(examples.map(total)).toEqual([14107600, 11412000]);
+  expect(compare(examples, 1).required).toBe(4);
+  expect(question(examples[1], 4)).toContain("estimate");
+});
+test("estimates retain all recurring aid and reject incomplete data", () => {
+  const annual = {
+    tuition: 1,
+    room_and_board: 2,
+    other_expenses: 3,
+    scholarships: [
+      { amount: 2, is_recurring: true },
+      { amount: 1, is_recurring: true },
+    ],
+  };
+  expect(extractPrice(annual).grant).toBe(3);
+  expect(() => extractPrice({})).toThrow();
+  expect(() =>
+    extractPrice({
+      ...annual,
+      scholarships: [{ amount: 2, is_recurring: false }],
+    }),
+  ).toThrow();
+});
 
 test("one-time award applies only in Year 1", () => {
   expect(schedule(sample[0])).toEqual([1200000, 1600000, 1600000, 1600000]);

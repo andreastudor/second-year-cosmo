@@ -2,6 +2,32 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 
 const amount = z.number().min(0).max(10_000_000);
+const estimate = z
+  .object({
+    college: z.string().regex(/^\d{1,10}$/),
+    state: z.string().regex(/^[A-Z]{2}$/),
+    family_income: amount,
+    major: z.string().trim().min(1).max(120),
+  })
+  .strict();
+const pricing = z.object({
+  tuition: amount,
+  room_and_board: amount,
+  other_expenses: amount,
+  scholarships: z.array(z.object({ amount, is_recurring: z.boolean() })),
+});
+export function extractPrice(data: unknown) {
+  const { tuition, room_and_board, other_expenses, scholarships } =
+    pricing.parse(data);
+  if (scholarships.some((s) => !s.is_recurring))
+    throw Error("Unsupported award schedule");
+  return {
+    tuition,
+    room: room_and_board,
+    other: other_expenses,
+    grant: scholarships.reduce((sum, s) => sum + s.amount, 0),
+  };
+}
 const input = z
   .object({
     college: z.string().regex(/^\d{1,10}$/),
@@ -44,7 +70,9 @@ export default async function handler(
     res.statusCode = status;
     res.end(JSON.stringify(data));
   }
-  const id = new URL(req.url!, "http://local").searchParams.get("college");
+  const query = new URL(req.url!, "http://local").searchParams;
+  const id = query.get("college");
+  const pricingOnly = query.get("estimate") === "1";
   const post = req.method === "POST";
   if (!post && req.method !== "GET")
     return send(405, { error: "Use GET or POST." });
@@ -64,8 +92,19 @@ export default async function handler(
         }
         raw = buf;
       }
+      const payload = typeof raw === "string" ? JSON.parse(raw) : raw;
       body = JSON.stringify(
-        makePlan(typeof raw === "string" ? JSON.parse(raw) : raw),
+        pricingOnly
+          ? {
+              person: {
+                ...estimate.parse(payload),
+                degree_type: "bachelors",
+                graduation_time: 4,
+                tuition_increase_rate: 0,
+                show_parent_plus: false,
+              },
+            }
+          : makePlan(payload),
       );
     } catch {
       return send(400, { error: "Check the college, major and amounts." });
@@ -107,12 +146,25 @@ export default async function handler(
               .filter((c: { degrees: string[] }) =>
                 c.degrees.includes("bachelors"),
               )
-              .map((c: { unit_id: string; name: string }) => ({
-                id: String(c.unit_id),
-                name: c.name,
-              })),
+              .map(
+                (c: {
+                  unit_id: string;
+                  name: string;
+                  city: string;
+                  state: string;
+                }) => ({
+                  id: String(c.unit_id),
+                  name: c.name,
+                  location: [c.city, c.state].filter(Boolean).join(", "),
+                }),
+              ),
       );
     }
+    if (pricingOnly)
+      return send(200, {
+        ...extractPrice(data.person),
+        housing: data.context.housing,
+      });
     const kind = data.explanation?.kind;
     if (
       !["plan", "no-plan", "no-loans"].includes(kind) ||
@@ -122,6 +174,7 @@ export default async function handler(
     send(200, {
       kind,
       borrowed: data.result?.total_borrowed,
+      repaid: data.result?.total_cost,
       gap: data.explanation.gap,
       reason: data.explanation.reason,
       filled: data.defaults?.filled,

@@ -748,3 +748,139 @@ fieldset .primary {
     transition: none !important;
   }
 }
+.intro {
+  padding: 36px 0 16px;
+}
+.intro h1 {
+  font-size: clamp(34px, 4vw, 54px);
+}
+.intro .cards {
+  margin-top: 24px;
+}
+.profile,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.profile {
+  margin: 12px auto 0;
+  color: var(--violet);
+  font-weight: 620;
+  font-size: 15px;
+}
+.profile:hover {
+  text-decoration: underline;
+}
+.actions {
+  margin: 25px auto 16px;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.price {
+  padding: 18px 22px 22px;
+}
+.price h2 {
+  font-size: clamp(19px, 1.67vw, 24px);
+  margin-bottom: 13px;
+  text-wrap: balance;
+}
+.price strong {
+  margin: 0 auto;
+  font-size: clamp(35px, 3.2vw, 46px);
+}
+.price p {
+  font-size: 14px;
+  margin: 0 auto 17px;
+}
+.badge {
+  font-size: 13px;
+}
+.lookup {
+  margin: 15px 0;
+}
+.lookup small {
+  color: var(--muted);
+}
+.matches {
+  max-height: 160px;
+  overflow: auto;
+  background: #faf9ff;
+}
+.matches button {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding: 9px 14px;
+  font-weight: 650;
+  border-bottom: 1px solid var(--line);
+}
+.matches button:hover,
+.matches button:focus-visible {
+  background: #efebff;
+}
+.matches button:focus-visible {
+  outline-offset: -3px;
+}
+.switch {
+  max-width: 100%;
+}
+.verdict .link {
+  margin-top: 8px;
+}
+.notice strong {
+  color: #2e235d;
+}
+@media (min-width: 731px) {
+  .price h2 {
+    min-height: 2.5em;
+    display: grid;
+    align-content: center;
+    margin-bottom: 6px;
+  }
+  .price {
+    padding-top: 10px;
+  }
+}
+@media (max-width: 730px) {
+  .intro {
+    padding-top: 22px;
+  }
+  .profile {
+    font-size: 13px;
+  }
+  .price {
+    padding: 14px 8px;
+    min-width: 0;
+  }
+  .price h2 {
+    font-size: 17px;
+    margin-bottom: 7px;
+    overflow-wrap: anywhere;
+  }
+  .price span,
+  .price p {
+    font-size: 12px;
+  }
+  .price p {
+    margin-bottom: 10px;
+  }
+  .price strong {
+    font-size: clamp(21px, 7vw, 32px);
+  }
+  .campus {
+    height: 74%;
+  }
+  .pick {
+    font-size: 12px;
+  }
+  .badge {
+    max-width: 90%;
+    font-size: 11px;
+  }
+  .actions .dark,
+  .actions .link {
+    font-size: 13px;
+  }
+}

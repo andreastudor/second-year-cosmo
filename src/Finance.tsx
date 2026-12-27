@@ -5,6 +5,7 @@ import { money, usd, total, type Offer } from "./cost";
 type Result = {
   kind: string;
   borrowed: number;
+  repaid?: number;
   gap?: {
     total?: number;
     gap?: number;
@@ -14,7 +15,11 @@ type Result = {
   link?: string;
 };
 type College = { id: string; name: string };
-async function request(path = "", body?: object) {
+export const states =
+  "AK AL AR AS AZ CA CO CT DC DE FL GA GU HI IA ID IL IN KS KY LA MA MD ME MI MN MO MP MS MT NC ND NE NH NJ NM NV NY OH OK OR PA PR RI SC SD TN TX UT VA VI VT WA WI WV WY".split(
+    " ",
+  );
+export async function request(path = "", body?: object) {
   const response = await fetch(
     "/api/gradbuddy" + path,
     body
@@ -51,6 +56,9 @@ function Summary({ result: r }: { result: Result }) {
   return (
     <>
       <strong>{usd(r.borrowed)} borrowed</strong>
+      {r.repaid != null && (
+        <p>{usd(r.repaid)} total repayment over the life of the loans</p>
+      )}
       {r.link && (
         <p>
           <a href={r.link} target="_blank" rel="noreferrer">
@@ -61,8 +69,9 @@ function Summary({ result: r }: { result: Result }) {
     </>
   );
 }
-export function Finance({ o, demo }: { o: Offer; demo: boolean }) {
-  const [college, pick] = useState(demo ? "174066" : "");
+export function Finance({ o }: { o: Offer }) {
+  const source = o.source;
+  const [college, pick] = useState(source?.id ?? "");
   const [schools, setSchools] = useState<College[]>([]);
   const [majors, setMajors] = useState<string[]>([]);
   const [scenario, setScenario] = useState(o.years === 4 ? 4 : 1);
@@ -100,10 +109,10 @@ export function Finance({ o, demo }: { o: Offer; demo: boolean }) {
     };
   }, [college, attempt]);
   const inputs = [
-    ["family_income", "Annual family income", 48000],
-    ["tuition", "Tuition and fees", o.cost / 100 - 8000],
-    ["room_and_board", "Room and board", 7000],
-    ["other_expenses", "Other expenses", 1000],
+    ["family_income", "Annual family income", source?.family_income],
+    ["tuition", "Tuition and fees", source?.tuition],
+    ["room_and_board", "Room and board", source?.room],
+    ["other_expenses", "Other expenses", source?.other],
     ["parent_contribution", "Annual family support", 0],
     ["student_employment_contribution", "Annual student earnings applied", 0],
   ] as const;
@@ -113,10 +122,11 @@ export function Finance({ o, demo }: { o: Offer; demo: boolean }) {
       <p>
         {o.name} · Your selection <b>{money(total(o))}</b> over four years
       </p>
-      {demo && (
+      {source && (
         <p className="notice">
-          Fictional student and costs. Minnesota is a sample college for the
-          financing test.
+          GradBuddy estimates for {source.name}. Enter annual family support and
+          earnings below to see how they change the amount you need to borrow.
+          Change universities or income in the comparison to update aid.
         </p>
       )}
       <form
@@ -152,7 +162,7 @@ export function Finance({ o, demo }: { o: Offer; demo: boolean }) {
                   ...values,
                   college,
                   major: fd.get("major"),
-                  state: fd.get("state"),
+                  state: source?.state ?? fd.get("state"),
                   award: o.aid / 100,
                   recurring: scenario === 4,
                   show_private_loans: enabled,
@@ -201,6 +211,7 @@ export function Finance({ o, demo }: { o: Offer; demo: boolean }) {
             <select
               required
               value={college}
+              disabled={!!source}
               onChange={(e) => pick(e.target.value)}
             >
               <option value="">
@@ -216,13 +227,16 @@ export function Finance({ o, demo }: { o: Offer; demo: boolean }) {
           <div className="grid">
             <label>
               Home state
-              <select name="state" required defaultValue={demo ? "MN" : ""}>
+              <select
+                name="state"
+                required
+                defaultValue={source?.state ?? ""}
+                disabled={!!source}
+              >
                 <option value="">Select</option>
-                {"AK AL AR AS AZ CA CO CT DC DE FL GA GU HI IA ID IL IN KS KY LA MA MD ME MI MN MO MP MS MT NC ND NE NH NJ NM NV NY OH OK OR PA PR RI SC SD TN TX UT VA VI VT WA WI WV WY"
-                  .split(" ")
-                  .map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
+                {states.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
               </select>
             </label>
             <label>
@@ -231,9 +245,12 @@ export function Finance({ o, demo }: { o: Offer; demo: boolean }) {
                 name="major"
                 required
                 key={college + majors.length}
-                defaultValue={demo && college === "174066" ? "Economics" : ""}
+                defaultValue={source?.major ?? ""}
               >
                 <option value="">Select major</option>
+                {source && !majors.includes(source.major) && (
+                  <option>{source.major}</option>
+                )}
                 {majors.map((name, i) => (
                   <option key={i}>{name}</option>
                 ))}
@@ -252,16 +269,15 @@ export function Finance({ o, demo }: { o: Offer; demo: boolean }) {
                   min="0"
                   max="10000000"
                   name={key}
-                  defaultValue={
-                    demo || key.endsWith("contribution") ? value : ""
-                  }
+                  readOnly={!!source && !key.endsWith("contribution")}
+                  defaultValue={value}
                 />
               </label>
             ))}
           </div>
           <p className="fine">
-            This sends these details to GradBuddy. Your award replaces estimated
-            grants. We compare private loans on and off with Parent PLUS off.
+            This sends these details to GradBuddy. We use the comparison's aid
+            amount and compare private loans on and off with Parent PLUS off.
             Estimates assume US loan eligibility and do not guarantee approval.
             Keep plan links private.
           </p>
