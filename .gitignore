@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.vercel/
+.env*
+.playwright-mcp/
+*.local
+*.log
+reports/
+research_notes/
+release/
+
+.vercel

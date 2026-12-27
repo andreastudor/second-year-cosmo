@@ -1,0 +1,79 @@
+import { test, expect } from "vitest";
+import {
+  sample,
+  compare,
+  schedule,
+  total,
+  cents,
+  question,
+  years,
+} from "./cost";
+import { makePlan } from "../api/gradbuddy";
+
+test("one-time award applies only in Year 1", () => {
+  expect(schedule(sample[0])).toEqual([1200000, 1600000, 1600000, 1600000]);
+  expect(total(sample[0])).toBe(6000000);
+});
+test("offer B wins at three payments", () => {
+  expect(compare(sample, 1).required).toBe(3);
+  expect(years.map((years) => total({ ...sample[1], years }))).toEqual([
+    6500000, 6200000, 5900000, 5600000,
+  ]);
+  expect(compare(sample, 1).deltas).toEqual([-500000, -200000, 100000, 400000]);
+  expect(question(sample[1], 3)).toContain("at least 3 years");
+});
+test("a tie is not a win", () => {
+  const b = { ...sample[1], aid: 400000 };
+  expect(compare([sample[0], b], 1).deltas[1]).toBe(0);
+  expect(compare([sample[0], b], 1).required).toBe(3);
+});
+test("always and never cheaper", () => {
+  expect(
+    compare([sample[0], { ...sample[1], aid: 0 }], 1).required,
+  ).toBeUndefined();
+  expect(compare([sample[0], { ...sample[1], aid: 900000 }], 1).required).toBe(
+    1,
+  );
+  expect(question(sample[0])).not.toContain("at least");
+});
+test("checking terms changes no costs", () => {
+  expect(total({ ...sample[1], checked: true })).toBe(total(sample[1]));
+});
+test("cents, blank and invalid input", () => {
+  expect(cents("16.05")).toBe(1605);
+  for (const x of ["", "-1", "NaN", "0.001", "1e9"])
+    expect(() => cents(x)).toThrow();
+  expect(() => total({ ...sample[0], cost: 500 })).toThrow();
+});
+const profile = {
+  college: "174066",
+  major: "Economics",
+  state: "MN",
+  family_income: 48000,
+  tuition: 9000,
+  room_and_board: 7000,
+  other_expenses: 1000,
+  parent_contribution: 0,
+  student_employment_contribution: 0,
+  award: 3000,
+  recurring: true,
+  show_private_loans: true,
+};
+test("loan test controls all other inputs", () => {
+  const a = makePlan(profile).person;
+  const b = makePlan({ ...profile, show_private_loans: false }).person;
+  expect(b).toEqual({ ...a, show_private_loans: false });
+  expect(a.show_parent_plus).toBe(false);
+  expect(a.scholarships).toEqual([
+    { name: "Award", amount: 3000, is_recurring: true },
+  ]);
+  expect(
+    makePlan({ ...profile, recurring: false }).person.scholarships[0]
+      .is_recurring,
+  ).toBe(false);
+});
+test("rejects unknown fields and incomplete profiles", () => {
+  expect(() => makePlan({ ...profile, url: "invalid" })).toThrow();
+  expect(() => makePlan({ ...profile, state: "" })).toThrow();
+  expect(() => makePlan({ ...profile, award: -1 })).toThrow();
+});

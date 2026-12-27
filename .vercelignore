@@ -1,0 +1,5 @@
+.playwright-mcp/
+reports/
+research_notes/
+release/
+*.test.ts
