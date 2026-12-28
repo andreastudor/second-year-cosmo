@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { salary, searchMatches } from "./Universities";
 import { readFileSync } from "node:fs";
+import { parentCampuses } from "./parentCampuses";
 
 test("exact abbreviations beat name prefixes and city search ignores accents", () => {
   const schools = [
@@ -57,4 +58,12 @@ test("photos have unique paths, credits and license links for attribution", () =
   }
   expect(paths.size).toEqual(Object.keys(photos).length);
   expect(photos["174066"].path).toContain("UMN-NorthrupMall");
+  for (const [id, [parent, label]] of Object.entries(parentCampuses)) {
+    expect(photos[id]).toBeUndefined();
+    expect(photos[parent]?.path).toBeTruthy();
+    expect(label).toContain("campus");
+  }
+  expect(photos[parentCampuses["497037"][0]].path).toContain(
+    "Hardin_Administration_Building",
+  );
 });

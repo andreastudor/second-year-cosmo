@@ -20,7 +20,6 @@ import { Universities, salary } from "./Universities";
 import { CampusPhoto } from "./CampusPhoto";
 import {
   years,
-  schedule,
   yearCosts,
   total,
   compare,
@@ -329,172 +328,155 @@ function Comparison({
   back: () => void;
   plan: () => void;
 }) {
-  const other = 1 - active,
-    o = offers[active];
-  const { required, delta, deltas } = compare(offers, active);
-  const [year, selectYear] = useState(1);
+  const [year, selectYear] = useState(4);
   const costs = offers.map(yearCosts);
-  const throughYear =
-    costs[other][year - 1].running - costs[active][year - 1].running;
+  const gap = costs[1][year - 1].running - costs[0][year - 1].running;
+  const period = year === 1 ? "in year 1" : "through year " + year;
+  const o = offers[active];
+  const { required } = compare(offers, active);
   function update(change: Partial<Offer>) {
     set(offers.map((v, i) => (i === active ? { ...v, ...change } : v)));
   }
-  const win = (diff: number) =>
-    diff === 0
-      ? "Tie"
-      : offers[diff > 0 ? active : other].name +
-        " saves " +
-        money(Math.abs(diff));
-  const threshold =
-    required === 1
-      ? o.name + " costs less even without renewal."
-      : !required
-        ? o.name + " never costs less under these terms."
-        : o.name +
-          " first costs less after " +
-          (required - 1) +
-          " renewal" +
-          (required === 2 ? "" : "s") +
-          " (" +
-          required +
-          " years of aid).";
-
   return (
-    <main className="workspace">
+    <main className="workspace comparison">
       <div className="row">
-        <h1>Four-year comparison</h1>
+        <h1>College costs</h1>
         <button className="link" onClick={back}>
-          <PenLine />{" "}
-          {custom ? "Find universities" : "Change schools or majors"}
+          <PenLine />
+          {custom ? "Find universities" : "Change schools"}
         </button>
+      </div>
+      <div
+        className="segments year-picker"
+        role="group"
+        aria-label="Cost by year"
+      >
+        {years.map((y) => (
+          <button
+            type="button"
+            className="tone0"
+            key={y}
+            aria-pressed={year === y}
+            onClick={() => selectYear(y)}
+          >
+            Year {y}
+          </button>
+        ))}
       </div>
       <div className="campus-pair">
         {offers.map((offer, i) => (
-          <div className={"summary-school tone" + i} key={i}>
-            <CampusPhoto
-              school={
-                offer.source ?? {
-                  id: "manual-" + i + offer.name,
-                  name: offer.name,
-                  location: "",
-                }
-              }
-            />
+          <section key={i} className={"summary-school tone" + i}>
+            {offer.source && <CampusPhoto school={offer.source} />}
             <div className="caption">
               <b>{offer.name}</b>
-              {offer.source?.program && (
-                <small>
-                  {offer.source.major} · {salary(offer.source.program)}
-                </small>
-              )}
-              <span>First year after aid · {money(schedule(offer)[0])}</span>
+              {offer.source && <small>{offer.source.major}</small>}
+              <div className="price">
+                <small>Year {year} after aid</small>
+                <strong>{money(costs[i][year - 1].annual)}</strong>
+                {year > 1 && (
+                  <>
+                    <small>Total through year {year}</small>
+                    <strong>{money(costs[i][year - 1].running)}</strong>
+                  </>
+                )}
+              </div>
+              <button
+                className="link"
+                aria-label={"Loan options for " + offer.name}
+                onClick={() => {
+                  focus(i);
+                  open("finance");
+                }}
+              >
+                Loan options <ChevronRight />
+              </button>
             </div>
-          </div>
+          </section>
         ))}
       </div>
-      {!custom && (
-        <p className="verdict">
-          <b>
-            {delta === 0
-              ? "Both universities have the same four-year cost."
-              : win(delta) + " over four years."}
-          </b>{" "}
-          {offers.some((v) => v.aid > 0) &&
-            "GradBuddy estimates first-year aid. Change how long it lasts to test different outcomes."}
-        </p>
-      )}
-      <section className="paper">
-        <div className="row">
-          <h2>Cost by year</h2>
-          <select
-            aria-label="Select university to explore"
-            className="switch"
-            value={active}
-            onChange={(e) => focus(+e.target.value)}
-          >
-            {offers.map((v, i) => (
-              <option key={i} value={i}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <p>
-          Choose a year to see the total cost through that year for {o.name}.
-        </p>
-        <div
-          className="segments year-picker"
-          role="group"
-          aria-label="Cost by year"
-        >
-          {years.map((y, i) => (
-            <button
-              key={y}
-              type="button"
-              className={"tone" + active}
-              aria-pressed={year === y}
-              onClick={() => selectYear(y)}
-            >
-              <b>Year {y}</b>
-              <small>{money(costs[active][i].running)} total</small>
-            </button>
-          ))}
-        </div>
-        <div className="year-summary" aria-live="polite">
-          {offers.map((offer, i) => (
-            <div key={i}>
-              <strong>{offer.name}</strong>
-              <div>
-                Year {year} cost <b>{money(costs[i][year - 1].annual)}</b>
-              </div>
-              <div>
-                Total through year {year}{" "}
-                <b>{money(costs[i][year - 1].running)}</b>
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="threshold" aria-live="polite">
-          {throughYear === 0 ? "Both schools cost the same" : win(throughYear)}{" "}
-          through year {year}.
-        </p>
-        {o.aid > 0 ? (
-          <>
-            <h3>What if my aid renews?</h3>
-            <p>
-              Choose how many years you get {money(o.aid)} in annual aid at{" "}
-              {o.name}. Each option compares four-year costs with{" "}
-              {offers[other].name}.
-            </p>
-            <div className="segments" role="group" aria-label="Years of aid">
-              {years.map((y, i) => (
-                <button
-                  key={y}
-                  className={"tone" + (deltas[i] > 0 ? active : other)}
-                  aria-pressed={o.years === y}
-                  onClick={() => update({ years: y })}
+      <p role="status" className="verdict">
+        <b>
+          {gap === 0
+            ? "Both schools cost the same"
+            : offers[gap > 0 ? 0 : 1].name +
+              " costs " +
+              money(Math.abs(gap)) +
+              " less"}{" "}
+          {period}.
+        </b>
+      </p>
+      <p className="fine">
+        {!custom && "Estimated costs. "}
+        {offers.some((v) => v.aid > 0) ? "Aid renewal is not guaranteed. " : ""}
+        Loan interest excluded.
+      </p>
+      {offers.some((v) => v.aid > 0) && (
+        <details className="fold">
+          <summary>Adjust scholarship renewal</summary>
+          <div className="grid">
+            <label>
+              School
+              <select
+                aria-label="Explore scholarship for"
+                value={active}
+                onChange={(e) => focus(+e.target.value)}
+              >
+                {offers.map((v, i) => (
+                  <option key={i} value={i}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {o.aid > 0 && (
+              <label>
+                How long will you receive {money(o.aid)} a year?
+                <select
+                  aria-label="Years of aid"
+                  value={o.years}
+                  onChange={(e) => update({ years: +e.target.value })}
                 >
-                  <b>
-                    {y} year{y === 1 ? "" : "s"}
-                  </b>
-                  <small>
-                    {deltas[i] === 0
-                      ? "Tie"
-                      : money(Math.abs(deltas[i])) +
-                        (deltas[i] > 0 ? " less" : " more")}
-                  </small>
-                </button>
-              ))}
-            </div>
-            <p className="threshold" aria-live="polite">
-              {threshold}
-            </p>
-          </>
-        ) : (
-          <p className="fine">
-            {o.name} has no aid included, so the annual cost stays the same.
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      {y === 1 ? "First year only" : y + " years"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <p className="threshold" aria-live="polite">
+            {!o.aid
+              ? "No aid included for this school."
+              : required === 1
+                ? o.name + " costs less over four years even without renewal."
+                : !required
+                  ? o.name + " would not cost less even with four years of aid."
+                  : o.name +
+                    " needs at least " +
+                    required +
+                    " years of aid to cost less over four years."}
           </p>
-        )}
+          <div className="row">
+            {!!o.aid && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={o.checked}
+                  onChange={(e) => update({ checked: e.target.checked })}
+                />
+                I checked the renewal terms
+              </label>
+            )}
+            <button className="link" onClick={() => open("email")}>
+              <Mail />
+              Draft an email
+            </button>
+          </div>
+        </details>
+      )}
+      <details className="fold">
+        <summary>Full cost breakdown</summary>
         <table aria-label="Four-year cost breakdown">
           <thead>
             <tr>
@@ -508,14 +490,14 @@ function Comparison({
           </thead>
           <tbody>
             {years.map((y, j) => (
-              <tr key={y} className={y === year ? "current-year" : undefined}>
+              <tr key={y} className={year === y ? "current-year" : undefined}>
                 <th>Year {y}</th>
                 {offers.map((v, i) => (
                   <td key={i}>
                     {money(costs[i][j].annual)}
-                    {j > 0 && v.aid > 0 && j < v.years ? (
+                    {j > 0 && v.aid > 0 && j < v.years && (
                       <small>Conditional</small>
-                    ) : null}
+                    )}
                   </td>
                 ))}
               </tr>
@@ -528,58 +510,25 @@ function Comparison({
             </tr>
           </tbody>
         </table>
-        <div className="row result">
-          <strong aria-live="polite">{win(delta)} over four years</strong>
-          <button className="primary" onClick={() => open("finance")}>
-            Can I afford {o.name}? <ChevronRight />
-          </button>
-        </div>
-        <p className="fine">
-          Annual cost before aid ·{" "}
-          {offers
-            .map(
-              (v) =>
-                v.name +
-                " " +
-                money(v.cost) +
-                (v.source
-                  ? " (" + v.source.housing.replaceAll("_", " ") + ")"
-                  : ""),
-            )
-            .join(" / ")}
-          . Flat costs in USD. Financing charges excluded.
-        </p>
-      </section>
-      <section className="paper row">
-        <div>
-          <h3>How much is still unfunded?</h3>
-          <p className="fine">
-            Include savings, family support and earnings for both schools.
+        {offers.map((v, i) => (
+          <p key={i} className="fine">
+            <b>{v.name}</b> · {money(v.cost)} per year before aid
+            {v.source ? " (" + v.source.housing.replaceAll("_", " ") + ")" : ""}
+            .{" "}
+            {v.aid
+              ? money(v.aid) +
+                " in aid each year for " +
+                v.years +
+                (v.years === 1 ? " year." : " years.")
+              : "No aid included."}{" "}
+            {v.source?.program && salary(v.source.program)}
           </p>
-        </div>
-        <button className="link" onClick={plan}>
-          Open funding planner <ArrowRight />
-        </button>
-      </section>
-      <section className="paper row">
-        <div>
-          <h3>Verify {o.name}’s terms</h3>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={o.checked}
-              onChange={(e) => update({ checked: e.target.checked })}
-            />
-            {o.checked
-              ? "Terms checked · renewal still conditional"
-              : "I checked renewal terms in writing"}
-          </label>
-        </div>
-        <button className="link" onClick={() => open("email")}>
-          <Mail />
-          Draft an email
-        </button>
-      </section>
+        ))}
+        <p className="fine">Annual costs stay flat in USD.</p>
+      </details>
+      <button className="primary plan-link" onClick={plan}>
+        Open funding planner <ArrowRight />
+      </button>
     </main>
   );
 }
@@ -615,20 +564,22 @@ function App() {
             Second Year
           </a>
           <nav>
-            {pages.map(([id, label]) => (
-              <a
-                key={id}
-                href={"?demo=" + id}
-                className={page === id ? "selected" : ""}
-                aria-current={page === id ? "page" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(id);
-                }}
-              >
-                {label}
-              </a>
-            ))}
+            {pages
+              .filter(([id]) => id !== "challenge")
+              .map(([id, label]) => (
+                <a
+                  key={id}
+                  href={"?demo=" + id}
+                  className={page === id ? "selected" : ""}
+                  aria-current={page === id ? "page" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(id);
+                  }}
+                >
+                  {label}
+                </a>
+              ))}
           </nav>
           <button className="dark" onClick={() => open("edit")}>
             {custom ? <PenLine /> : <Plus />}
@@ -709,6 +660,16 @@ function App() {
         <span>
           <LockKeyhole /> No account required
         </span>
+        <a
+          className="link"
+          href="?demo=challenge"
+          onClick={(e) => {
+            e.preventDefault();
+            navigate("challenge");
+          }}
+        >
+          Aid challenge
+        </a>
       </footer>
       {modal && (
         <Modal close={() => open("")}>

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useSyncExternalStore } from "react";
 import { Camera, ImagePlus } from "lucide-react";
 import type { School } from "./cost";
+import { parentCampuses } from "./parentCampuses";
 type Location = [number, number];
 let positions: Promise<Record<string, Location>> | undefined;
 function locations() {
@@ -54,6 +55,7 @@ export function CampusPhoto({ school }: { school: School | null }) {
 }
 function Photo({ school }: { school: School }) {
   const key = school.id;
+  const [photoId, campusLabel] = parentCampuses[key] ?? [key];
   const [aerial, setAerial] = useState<string | null>();
   const [offline, setOffline] = useState(false);
   const [credit, set] = useState<Credit | null>();
@@ -69,12 +71,12 @@ function Photo({ school }: { school: School }) {
       if (current) setAerial(d[key] ? aerialUrl(d[key]) : null);
     });
     photos().then((d) => {
-      if (current) set(d[key] ?? null);
+      if (current) set(d[photoId] ?? null);
     });
     return () => {
       current = false;
     };
-  }, [key]);
+  }, [key, photoId]);
   const root = "https://upload.wikimedia.org/wikipedia/commons/";
   const filename = credit?.path.split("/").pop();
   const fromAir = !personal && (failed || credit === null);
@@ -99,7 +101,9 @@ function Photo({ school }: { school: School }) {
           alt={
             fromAir
               ? "Aerial view near the listed address of " + school.name
-              : school.name + " campus"
+              : campusLabel
+                ? campusLabel + " of " + school.name.split("-")[0]
+                : school.name + " campus"
           }
           referrerPolicy="no-referrer"
           onError={(e) => {
@@ -134,7 +138,7 @@ function Photo({ school }: { school: School }) {
               onClick={() => show(!open)}
             >
               <Camera />
-              Credit
+              {campusLabel ?? "Credit"}
             </button>
           )}
           {open && credit && !personal && !fromAir && (
