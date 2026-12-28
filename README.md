@@ -48,11 +48,13 @@ Open the URL Vite prints. The same API handler runs in Vite development, Vite pr
 
 ## Campus photography
 
-The app loads images directly from Wikimedia Commons for selected campuses. Open **Credit** on a photo for its source, author and license. Images are cropped to fit. The directory in `public/campuses.json` links 1,503 of 2,524 bachelor's entries to distinct photos with source dimensions of at least 1,200 × 650 pixels. Matches use [IPEDS identifiers](https://www.wikidata.org/wiki/Property:P1771), Wikidata images, related Wikipedia articles and Commons metadata. Matching is partly automated and individual photos may show only one building or campus.
+The 2,524 bachelor's entries include 213 photos linked directly from school websites and 1,360 credited Wikimedia Commons photos. Eight online programs use a labeled photo of an associated campus. The other 943 entries have no selected image.
 
-Eight additional online entries use photos of the associated physical campus, with the location shown on the photo. These relationships are in `src/parentCampuses.ts`. For example, [ACU](https://acu.edu/about/our-campus/) has its main campus in Abilene and an online program hub in Dallas.
+- **Photo source** opens the official school page where the image appeared. `public/official.json` records the source page, image URL and original dimensions by IPEDS ID. These images are at least 1,200 × 600 pixels. They remain on the schools' servers or their image providers. Links can change and this project's license does not cover those images.
+- **Credit** shows the author, license and link for a Commons image. `public/campuses.json` lists the matches from IPEDS identifiers, Wikidata, Wikipedia and Commons. Their original dimensions are at least 1,200 × 650 pixels.
+- Online campus labels are in `src/parentCampuses.ts`. For example, [ACU](https://acu.edu/about/our-campus/) shows its Abilene campus for the online program.
 
-For the remaining 1,013 entries and as a backup for failed photo requests, the app requests a 1,440 × 768 aerial view from [USGS The National Map](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer). The center is the institution's reported longitude and latitude from [NCES IPEDS directory files](https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx?gotoReportId=7&year=2024), matched by unit ID and stored in `public/locations.json`. These images show the surrounding area. Online schools and administrative units may point to an office. Aerial detail and dates vary. Only the image path or geographic area goes to the image provider. Manual offers display only the costs and names. A failed photo lookup allows adding a local image instead. Local photos stay in browser memory until removed or the page is reloaded.
+Images are cropped to fit. The browser requests the selected photo directly without a referrer. No financial or major data is included in image requests. If a photo is missing or fails to load, students can continue or add a photo from their device. Local images stay in browser memory until removed or the page is reloaded.
 
 The home page uses [University of Washington Quad, Spring 2007](https://commons.wikimedia.org/wiki/File:University_of_Washington_Quad%2C_Spring_2007.jpg) by Punctured Bicycle, public domain.
 

@@ -1,8 +1,6 @@
 import { test, expect } from "vitest";
-import { readFileSync } from "node:fs";
 import { states, stateNames, locationName } from "./states";
 import { funding } from "./Tools";
-import { aerialUrl } from "./CampusPhoto";
 
 test("saved funds are used once, unused annual support does not roll forward", () => {
   const example = funding([100, 300, 300, 300], 120, 30, 200);
@@ -24,26 +22,4 @@ test("state labels cover every supported code and retain recognizable location t
   expect(locationName("Washington, DC")).toBe(
     "Washington, District of Columbia",
   );
-});
-test("all locations in the campus snapshot produce valid high resolution photo URLs", () => {
-  const points: Record<string, [number, number]> = JSON.parse(
-    readFileSync("public/locations.json", "utf8"),
-  );
-  expect(Object.keys(points)).toHaveLength(2524);
-  for (const point of Object.values(points)) {
-    expect(Math.abs(point[0])).toBeLessThan(180);
-    expect(Math.abs(point[1])).toBeLessThan(90);
-    const params = new URL(aerialUrl(point)).searchParams;
-    expect(params.get("size")).toBe("1440,768");
-    const [west, south, east, north] = params
-      .get("bbox")!
-      .split(",")
-      .map(Number);
-    expect(
-      west < point[0] &&
-        east > point[0] &&
-        south < point[1] &&
-        north > point[1],
-    ).toBe(true);
-  }
 });

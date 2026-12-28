@@ -41,6 +41,32 @@ test("a major can be found by exact name or CIP and keeps its salary basis", () 
   expect(salary({ ...econ, pay: undefined })).toBe("Pay unavailable");
 });
 
+const official: Record<
+  string,
+  { url: string; source: string; width: number; height: number }
+> = JSON.parse(readFileSync("public/official.json", "utf8"));
+const overhead =
+  /aerial|from.the.air|from.above|overhead|drone|bird.s.eye|nationalmap\.gov|from.the.ESB|from.Vulcan|from.Box.Spring/i;
+
+test("school photos have high resolution and a link back to the source page", () => {
+  const urls = new Set<string>();
+  for (const [id, photo] of Object.entries(official)) {
+    expect(id).toMatch(/^\d+$/);
+    for (const address of [photo.url, photo.source]) {
+      expect(new URL(address).protocol).toBe("https:");
+      expect(decodeURIComponent(address)).not.toMatch(overhead);
+    }
+    expect(photo.width).toBeGreaterThanOrEqual(1200);
+    expect(photo.height).toBeGreaterThanOrEqual(600);
+    urls.add(photo.url);
+  }
+  expect(urls.size).toEqual(Object.keys(official).length);
+  expect(new URL(official["174066"].source).hostname).toBe(
+    "www.northrop.umn.edu",
+  );
+  expect(new URL(official["168847"].source).hostname).toMatch(/\bbaker\.edu$/);
+});
+
 test("photos have unique paths, credits and license links for attribution", () => {
   const photos: Record<
     string,
@@ -50,6 +76,8 @@ test("photos have unique paths, credits and license links for attribution", () =
   for (const [id, photo] of Object.entries(photos)) {
     expect(id).toMatch(/^\d+$/);
     expect(photo.path).toMatch(/^[a-f0-9]\/[a-f0-9]{2}\/[^/]+\.jpe?g$/i);
+    expect(official[id]).toBeUndefined();
+    expect(decodeURIComponent(photo.path)).not.toMatch(overhead);
     paths.add(photo.path);
     expect(photo.author).toBeTruthy();
     expect(photo.license).toBeTruthy();
@@ -57,10 +85,10 @@ test("photos have unique paths, credits and license links for attribution", () =
       expect(photo.terms).toMatch(/^https:\/\/creativecommons.org\//);
   }
   expect(paths.size).toEqual(Object.keys(photos).length);
-  expect(photos["174066"].path).toContain("UMN-NorthrupMall");
   for (const [id, [parent, label]] of Object.entries(parentCampuses)) {
     expect(photos[id]).toBeUndefined();
-    expect(photos[parent]?.path).toBeTruthy();
+    expect(official[id]).toBeUndefined();
+    expect(photos[parent]?.path ?? official[parent]?.url).toBeTruthy();
     expect(label).toContain("campus");
   }
   expect(photos[parentCampuses["497037"][0]].path).toContain(
