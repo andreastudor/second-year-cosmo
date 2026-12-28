@@ -72,8 +72,8 @@ function Summary({ result: r }: { result: Result }) {
 export function Finance({ o }: { o: Offer }) {
   const source = o.source;
   const [college, pick] = useState(source?.id ?? "");
-  const [schools, setSchools] = useState<College[]>([]);
-  const [majors, setMajors] = useState<string[]>([]);
+  const [schools, setSchools] = useState<College[]>(source ? [source] : []);
+  const [majors, setMajors] = useState<string[]>(source ? [source.major] : []);
   const [scenario, setScenario] = useState(o.years === 4 ? 4 : 1);
   const [results, setResults] = useState<Result[]>([]);
   const [error, warn] = useState("");
@@ -81,6 +81,7 @@ export function Finance({ o }: { o: Offer }) {
   const [attempt, retry] = useState(0);
   const alternatives = o.aid > 0 && [2, 3].includes(o.years);
   useEffect(() => {
+    if (source) return;
     let active = true;
     request()
       .then((v) => {
@@ -92,8 +93,9 @@ export function Finance({ o }: { o: Offer }) {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, source]);
   useEffect(() => {
+    if (source) return;
     let active = true;
     setMajors([]);
     if (college)
@@ -107,7 +109,7 @@ export function Finance({ o }: { o: Offer }) {
     return () => {
       active = false;
     };
-  }, [college, attempt]);
+  }, [college, attempt, source]);
   const inputs = [
     ["family_income", "Annual family income", source?.family_income],
     ["tuition", "Tuition and fees", source?.tuition],
@@ -161,7 +163,7 @@ export function Finance({ o }: { o: Offer }) {
                 await request("", {
                   ...values,
                   college,
-                  major: fd.get("major"),
+                  major: source?.major ?? fd.get("major"),
                   state: source?.state ?? fd.get("state"),
                   award: o.aid / 100,
                   recurring: scenario === 4,
@@ -243,14 +245,12 @@ export function Finance({ o }: { o: Offer }) {
               Major
               <select
                 name="major"
+                disabled={!!source}
                 required
                 key={college + majors.length}
                 defaultValue={source?.major ?? ""}
               >
                 <option value="">Select major</option>
-                {source && !majors.includes(source.major) && (
-                  <option>{source.major}</option>
-                )}
                 {majors.map((name, i) => (
                   <option key={i}>{name}</option>
                 ))}

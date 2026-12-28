@@ -1,115 +1,314 @@
-import { useEffect, useState } from "react";
-import { Search, Check } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search, X, ArrowRight, GraduationCap } from "lucide-react";
 import { request, states } from "./Finance";
-import { priced, examples, type Offer, type School } from "./cost";
+import { priced, usd, type Major, type Offer, type School } from "./cost";
+import { CampusPhoto } from "./CampusPhoto";
 
-function Lookup({
-  school,
-  index,
-  schools,
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+export function searchMatches<T extends { name: string }>(
+  items: T[],
+  filter: string,
+  keywords: (item: T) => string,
+  selected: T | null = null,
+) {
+  const term = selected ? "" : normalize(filter);
+  const groups: T[][] = [[], [], [], []];
+  for (const item of items) {
+    if (!term) {
+      groups[item === selected ? 0 : 1].push(item);
+      continue;
+    }
+    const name = normalize(item.name);
+    const extra = normalize(keywords(item));
+    if (name === term) groups[0].push(item);
+    else if (extra === term || extra.startsWith(term + " "))
+      groups[1].push(item);
+    else if (name.startsWith(term)) groups[2].push(item);
+    else if ((name + " " + extra).includes(term)) groups[3].push(item);
+  }
+  return groups.flat().slice(0, 40);
+}
+
+export function salary(m: Major) {
+  const label: Record<string, string> = {
+    school_major: "School data",
+    school_major_modeled: "School model",
+    school_equivalent_major: "Related major",
+    national_major: "US average",
+    school_all_majors: "All majors at school",
+  };
+  return (
+    (m.pay == null
+      ? "Pay unavailable"
+      : "Est. first-year pay " +
+        usd(m.pay) +
+        (m.year ? " (" + m.year + ")" : "") +
+        " · " +
+        (label[m.source ?? ""] ?? "Estimate")) +
+    (m.offering === "not_offered"
+      ? " · Not listed at this school"
+      : m.offering === "no_data"
+        ? " · Verify availability"
+        : "")
+  );
+}
+
+function Lookup<T extends { name: string }>({
+  items,
+  label,
+  hint,
+  disabled,
   select,
+  keywords,
+  detail,
+  index,
+  major = false,
 }: {
-  school: School;
+  items: T[];
+  label: string;
+  hint: string;
+  disabled?: boolean;
+  select: (v: T | null) => void;
+  keywords: (v: T) => string;
+  detail: (v: T) => string;
   index: number;
-  schools: School[];
-  select: (school: School) => void;
+  major?: boolean;
 }) {
-  const [filter, search] = useState(school.name);
+  const [filter, search] = useState("");
+  const [selected, mark] = useState<T | null>(null);
   const [visible, show] = useState(false);
-  const matches = schools
-    .filter((s) =>
-      (s.name + " " + s.location)
-        .toLowerCase()
-        .includes(filter.trim().toLowerCase()),
-    )
-    .slice(0, 30);
+  const [cursor, move] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const id = (major ? "major-" : "school-") + index;
+  const matches = visible
+    ? searchMatches(items, filter, keywords, selected)
+    : [];
+  function choose(s: T) {
+    search(s.name);
+    mark(s);
+    if (s !== selected) select(s);
+    show(false);
+    move(0);
+    input.current?.blur();
+  }
+  function edit(value: string) {
+    search(value);
+    mark(null);
+    select(null);
+    move(0);
+    show(true);
+  }
+  useEffect(() => {
+    if (visible)
+      document
+        .getElementById(id + "-" + cursor)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [cursor, visible, id]);
   return (
     <div className="lookup">
-      <label>
-        University {index + 1}
+      <label htmlFor={id}>{label}</label>
+      <div className="searchbox">
+        {major ? <GraduationCap /> : <Search />}
         <input
-          type="search"
-          required
+          id={id}
+          ref={input}
+          type="text"
+          role="combobox"
+          aria-expanded={visible}
+          aria-controls={visible ? id + "-options" : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            visible && matches[cursor] ? id + "-" + cursor : undefined
+          }
+          autoComplete="off"
+          disabled={disabled}
           value={filter}
+          placeholder={hint}
+          onChange={(e) => edit(e.target.value)}
           onFocus={(e) => {
             e.target.select();
             show(true);
+            move(0);
           }}
-          placeholder="Search by university or city"
-          onChange={(e) => {
-            search(e.target.value);
-            show(true);
-          }}
+          onBlur={() => show(false)}
           onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              show(false);
+              return;
+            }
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              show(true);
+              move(
+                Math.max(
+                  0,
+                  Math.min(
+                    matches.length - 1,
+                    cursor + (e.key === "ArrowDown" ? 1 : -1),
+                  ),
+                ),
+              );
+              return;
+            }
             if (e.key === "Enter" && visible) {
               e.preventDefault();
-              if (matches.length === 1) {
-                select(matches[0]);
-                search(matches[0].name);
-                show(false);
-              }
+              if (matches[cursor]) choose(matches[cursor]);
             }
           }}
         />
-      </label>
-      {visible && (
-        <div className="matches">
-          {!schools.length
-            ? "Loading universities…"
-            : !matches.length
-              ? "No matches. Try a shorter name."
-              : matches.map((s) => (
+        {filter && (
+          <button
+            type="button"
+            aria-label={"Clear " + label + (major ? " " + (index + 1) : "")}
+            onClick={() => {
+              edit("");
+              input.current?.focus();
+            }}
+          >
+            <X />
+          </button>
+        )}
+        {visible && (
+          <div
+            className="matches"
+            id={id + "-options"}
+            role="listbox"
+            aria-label={label + " matches"}
+          >
+            {!matches.length
+              ? "No matches. Try a shorter search."
+              : matches.map((s, j) => (
                   <button
+                    key={j}
                     type="button"
-                    key={s.id}
-                    onClick={() => {
-                      select(s);
-                      search(s.name);
-                      show(false);
-                    }}
+                    id={id + "-" + j}
+                    role="option"
+                    aria-selected={cursor === j}
+                    tabIndex={-1}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => choose(s)}
                   >
-                    {s.name} <small>{s.location}</small>
+                    {s.name}
+                    <small>{detail(s)}</small>
                   </button>
                 ))}
-        </div>
-      )}
-      {filter !== school.name ? (
-        <small>Choose a university from the list.</small>
-      ) : (
-        <small>
-          <Check size={14} /> {school.location}
-        </small>
-      )}
-      <input
-        type="hidden"
-        name={"selected" + index}
-        value={filter === school.name ? school.id : ""}
-      />
+          </div>
+        )}
+      </div>
+      {selected ? (
+        <small className="location">{detail(selected)}</small>
+      ) : filter && !visible ? (
+        <small>Choose a result from the list.</small>
+      ) : null}
     </div>
   );
 }
-export function Universities({
-  offers,
-  save,
+
+type Choice = { school: School | null; program: Major | null };
+function Programs({
+  school,
+  index,
+  select,
 }: {
-  offers: Offer[];
-  save: (values: Offer[]) => void;
+  school: School | null;
+  index: number;
+  select: (v: Major | null) => void;
 }) {
-  const initial = offers[0].source ? offers : examples;
-  const [pair, pick] = useState<School[]>(initial.map((o) => o.source!));
+  const [items, set] = useState<Major[]>([]);
+  const [error, warn] = useState(false);
+  const [retry, again] = useState(0);
+  useEffect(() => {
+    if (!school) return;
+    let alive = true;
+    request("?programs=1&college=" + school.id)
+      .then((list: Major[]) => {
+        if (!alive) return;
+        if (!list.length) throw Error();
+        const rank = (m: Major) =>
+          m.offering === "reported" ? 0 : m.offering === "modeled" ? 1 : 2;
+        set(
+          list.sort(
+            (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name),
+          ),
+        );
+      })
+      .catch(() => {
+        if (alive) warn(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [school, retry]);
+  return (
+    <>
+      <Lookup
+        label="Major"
+        major
+        hint={
+          !school
+            ? "Choose a university first"
+            : items.length
+              ? "Search by major or CIP code"
+              : error
+                ? "Unavailable"
+                : "Loading majors…"
+        }
+        index={index}
+        items={items}
+        keywords={(s) => s.code}
+        detail={salary}
+        select={select}
+        disabled={!items.length}
+      />
+      {error && (
+        <button
+          className="link"
+          type="button"
+          onClick={() => {
+            warn(false);
+            again(retry + 1);
+          }}
+        >
+          Retry loading majors
+        </button>
+      )}
+    </>
+  );
+}
+
+export function Universities({ save }: { save: (values: Offer[]) => void }) {
+  const [pair, pick] = useState<Choice[]>([
+    { school: null, program: null },
+    { school: null, program: null },
+  ]);
   const [schools, list] = useState<School[]>([]);
   const [error, warn] = useState("");
+  const [failed, fail] = useState(false);
   const [loading, busy] = useState(false);
   const [retry, again] = useState(0);
-  const source = initial[0].source!;
+  const duplicate = pair[0].school && pair[0].school.id === pair[1].school?.id;
+  function update(i: number, v: Choice) {
+    pick((old) => old.map((prev, j) => (i === j ? v : prev)));
+    warn("");
+  }
   useEffect(() => {
     let alive = true;
     request()
       .then((items) => {
-        if (alive) list(items);
+        if (alive) {
+          list(items);
+          fail(!items.length);
+        }
       })
       .catch(() => {
-        if (alive) warn("The university list could not load.");
+        if (alive) fail(true);
       });
     return () => {
       alive = false;
@@ -117,28 +316,34 @@ export function Universities({
   }, [retry]);
   return (
     <form
+      className="finder"
       onSubmit={async (e) => {
         e.preventDefault();
-        const form = new FormData(e.currentTarget);
-        if (!form.get("selected0") || !form.get("selected1"))
-          return warn("Select both universities from the results.");
-        if (pair[0].id === pair[1].id)
-          return warn("Choose two different universities.");
+        if (duplicate) return;
+        const fd = new FormData(e.currentTarget);
         const profile = {
-          state: String(form.get("state")),
-          family_income: Number(form.get("income")),
-          major: String(form.get("major")).trim(),
+          state: String(fd.get("state")),
+          family_income: Number(fd.get("income")),
         };
         warn("");
         busy(true);
         try {
           const next = await Promise.all(
-            pair.map(async (school) => {
+            pair.map(async ({ school, program }) => {
+              if (!school || !program)
+                throw Error("Select a university and major on each side.");
               const price = await request("?estimate=1", {
                 college: school.id,
+                major: program.name,
                 ...profile,
               });
-              return priced({ ...school, ...profile, ...price });
+              return priced({
+                ...school,
+                ...profile,
+                major: program.name,
+                program,
+                ...price,
+              });
             }),
           );
           save(next);
@@ -146,32 +351,78 @@ export function Universities({
           warn(
             err instanceof Error
               ? err.message
-              : "Could not estimate costs. Try again.",
+              : "Could not estimate costs. Please retry.",
           );
         } finally {
           busy(false);
         }
       }}
     >
-      <h2>Compare universities</h2>
-      <p>
-        Search GradBuddy’s US bachelor’s programs and estimate costs for the
-        same student at both schools.
-      </p>
       <fieldset disabled={loading}>
-        {pair.map((school, i) => (
-          <Lookup
-            key={i}
-            index={i}
-            school={school}
-            schools={schools}
-            select={(s) => pick(pair.map((v, j) => (i === j ? s : v)))}
-          />
-        ))}
-        <div className="grid">
+        <div className="cards">
+          {pair.map(({ school }, i) => (
+            <div
+              key={i}
+              role="group"
+              aria-label={"School " + (i + 1)}
+              className={"picker tone" + i}
+            >
+              <CampusPhoto school={school} side={i} />
+              <div className="fields">
+                <Lookup
+                  index={i}
+                  label={"University " + (i + 1)}
+                  items={schools}
+                  disabled={!schools.length}
+                  hint={
+                    failed
+                      ? "Search unavailable"
+                      : !schools.length
+                        ? "Loading universities…"
+                        : "Search by university or city"
+                  }
+                  detail={(s) => s.location}
+                  keywords={(s) => (s.alias ?? "") + " " + s.location}
+                  select={(s) => update(i, { school: s, program: null })}
+                />
+                <Programs
+                  key={school?.id ?? "empty"}
+                  index={i}
+                  school={school}
+                  select={(program) => update(i, { school, program })}
+                />
+              </div>
+            </div>
+          ))}
+          <span className="vs">vs</span>
+        </div>
+        {failed && (
+          <p role="alert">
+            University search is unavailable.{" "}
+            <button
+              className="link"
+              type="button"
+              onClick={() => {
+                fail(false);
+                again(retry + 1);
+              }}
+            >
+              Retry
+            </button>
+          </p>
+        )}
+        {duplicate && (
+          <p role="alert">
+            Choose a different university for the second school.
+          </p>
+        )}
+        <div className="student">
           <label>
             Home state
-            <select name="state" defaultValue={source.state}>
+            <select name="state" required defaultValue="">
+              <option value="" disabled>
+                Select state
+              </option>
               {states.map((s) => (
                 <option key={s}>{s}</option>
               ))}
@@ -181,50 +432,27 @@ export function Universities({
             Annual family income ($)
             <input
               name="income"
-              type="number"
-              step="0.01"
               required
+              type="number"
+              step=".01"
               min={0}
               max={10000000}
-              defaultValue={source.family_income}
+              placeholder="e.g. 75000"
             />
           </label>
+          <button
+            className="primary"
+            disabled={pair.some((v) => !v.program) || !!duplicate}
+          >
+            {loading ? "Getting estimates…" : "Compare universities"}{" "}
+            <ArrowRight />
+          </button>
         </div>
-        <label>
-          Major
-          <input
-            required
-            name="major"
-            maxLength={120}
-            defaultValue={source.major}
-          />
-        </label>
+        {error && <p role="alert">{error}</p>}
         <p className="fine">
-          Updating sends these details to GradBuddy. Estimates use each school's
-          default housing. Your actual aid may differ. If you have an award
-          letter, use “Enter my offers” instead.
+          Comparing sends these details to GradBuddy. Estimates use each
+          school's default housing. Aid is not guaranteed.
         </p>
-        {error && (
-          <p role="alert">
-            {error}{" "}
-            {!schools.length && (
-              <button
-                type="button"
-                className="link"
-                onClick={() => {
-                  warn("");
-                  again(retry + 1);
-                }}
-              >
-                Retry
-              </button>
-            )}
-          </p>
-        )}
-        <button className="primary">
-          <Search />
-          {loading ? "Getting estimates…" : "Update comparison"}
-        </button>
       </fieldset>
     </form>
   );

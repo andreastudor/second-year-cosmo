@@ -141,7 +141,26 @@ export default async function handler(
       return send(
         200,
         id
-          ? data.majors.map((m: { name: string }) => m.name)
+          ? query.has("programs")
+            ? data.majors.map(
+                (m: {
+                  name: string;
+                  cip_code: string;
+                  pay?: {
+                    amount: number;
+                    basis?: { source: string; projected_to_year: number };
+                  };
+                  offering: string;
+                }) => ({
+                  name: m.name,
+                  code: m.cip_code,
+                  pay: m.pay?.amount,
+                  source: m.pay?.basis?.source,
+                  year: m.pay?.basis?.projected_to_year,
+                  offering: m.offering,
+                }),
+              )
+            : data.majors.map((m: { name: string }) => m.name)
           : data
               .filter((c: { degrees: string[] }) =>
                 c.degrees.includes("bachelors"),
@@ -149,12 +168,15 @@ export default async function handler(
               .map(
                 (c: {
                   unit_id: string;
+                  alias: string;
+                  short_name: string;
                   name: string;
                   city: string;
                   state: string;
                 }) => ({
                   id: String(c.unit_id),
                   name: c.name,
+                  alias: [c.short_name, c.alias].filter(Boolean).join(" "),
                   location: [c.city, c.state].filter(Boolean).join(", "),
                 }),
               ),

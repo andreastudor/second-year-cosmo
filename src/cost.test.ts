@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import {
-  examples,
+  priced,
   compare,
   schedule,
   total,
@@ -9,6 +9,35 @@ import {
   years,
 } from "./cost";
 import { makePlan, extractPrice } from "../api/gradbuddy";
+// GradBuddy /v1/plan estimates captured 2026-12-27. No API call or personal details required on load.
+const exampleProfile = {
+  state: "PA",
+  family_income: 100000,
+  major: "Economics",
+  housing: "on_campus",
+};
+const examples = [
+  priced({
+    ...exampleProfile,
+    id: "216597",
+    name: "Villanova University",
+    location: "Villanova, PA",
+    tuition: 75581,
+    room: 19731,
+    other: 3357,
+    grant: 63400,
+  }),
+  priced({
+    ...exampleProfile,
+    id: "201645",
+    name: "Case Western Reserve University",
+    location: "Cleveland, OH",
+    tuition: 74279,
+    room: 20922,
+    other: 3569,
+    grant: 70240,
+  }),
+];
 const sample = [
   { name: "First", cost: 1600000, aid: 400000, years: 1, checked: false },
   { name: "Second", cost: 1700000, aid: 300000, years: 4, checked: false },

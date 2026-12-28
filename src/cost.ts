@@ -1,4 +1,17 @@
-export type School = { id: string; name: string; location: string };
+export type School = {
+  id: string;
+  name: string;
+  location: string;
+  alias?: string;
+};
+export type Major = {
+  name: string;
+  code: string;
+  pay?: number;
+  source?: string;
+  year?: number;
+  offering: string;
+};
 export type Price = {
   tuition: number;
   room: number;
@@ -8,14 +21,16 @@ export type Price = {
 };
 export type Profile = { state: string; family_income: number; major: string };
 export type Offer = {
-  source?: School & Price & Profile;
+  source?: School & Price & Profile & { program?: Major };
   name: string;
   cost: number;
   aid: number;
   years: number;
   checked: boolean;
 };
-export function priced(source: School & Price & Profile): Offer {
+export function priced(
+  source: School & Price & Profile & { program?: Major },
+): Offer {
   const cost = [source.tuition, source.room, source.other].reduce(
     (sum, n) => sum + Math.round(n * 100),
     0,
@@ -37,35 +52,6 @@ export function priced(source: School & Price & Profile): Offer {
     checked: false,
   };
 }
-// GradBuddy /v1/plan estimates captured 2026-12-27. No API call or personal details required on load.
-const profile = {
-  state: "PA",
-  family_income: 100000,
-  major: "Economics",
-  housing: "on_campus",
-};
-export const examples = [
-  priced({
-    ...profile,
-    id: "216597",
-    name: "Villanova University",
-    location: "Villanova, PA",
-    tuition: 75581,
-    room: 19731,
-    other: 3357,
-    grant: 63400,
-  }),
-  priced({
-    ...profile,
-    id: "201645",
-    name: "Case Western Reserve University",
-    location: "Cleveland, OH",
-    tuition: 74279,
-    room: 20922,
-    other: 3569,
-    grant: 70240,
-  }),
-];
 export const usd = (v: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",

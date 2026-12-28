@@ -172,7 +172,6 @@ h1 span svg {
   --accent: #007d74;
   --light: #e3f7f3;
 }
-.offer,
 .paper {
   background: white;
   border: 1px solid var(--line);
@@ -180,14 +179,6 @@ h1 span svg {
   box-shadow:
     0 10px 24px #2c24500b,
     0 2px 4px #2e216208;
-}
-.offer {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  transition:
-    transform 0.22s,
-    box-shadow 0.22s;
 }
 .landscape {
   position: relative;
@@ -226,41 +217,6 @@ h1 span svg {
   font-size: 18px;
   font-weight: 800;
   color: #63627a;
-}
-.price {
-  padding: 26px 30px 29px;
-}
-.price span {
-  color: var(--muted);
-  font-weight: 550;
-  font-size: 16px;
-}
-.price strong {
-  display: block;
-  font-size: clamp(42px, 4vw, 56px);
-  letter-spacing: -0.05em;
-  line-height: 1.25;
-  font-weight: 770;
-  margin: 3px auto 21px;
-}
-.pick {
-  font-size: 17px;
-  padding: 16px;
-  background: var(--accent);
-}
-.pick svg {
-  transition: transform 0.2s;
-}
-@media (hover: hover) {
-  .offer:hover {
-    transform: translateY(-4px);
-    box-shadow:
-      0 16px 30px #27214916,
-      0 0 0 2px var(--accent);
-  }
-  .offer:hover svg.lucide {
-    transform: translateX(5px);
-  }
 }
 .skip {
   margin: 32px auto 0;
@@ -564,9 +520,6 @@ fieldset .primary {
     width: 45px;
     height: 45px;
   }
-  .price {
-    padding: 20px;
-  }
 }
 @media (max-width: 730px) {
   .bar {
@@ -617,48 +570,6 @@ fieldset .primary {
     grid-template-columns: 1fr;
     gap: 22px;
     margin-top: 25px;
-  }
-  .offer {
-    display: grid;
-    grid-template-columns: 42% 58%;
-    border-radius: 17px;
-  }
-  .landscape {
-    height: 100%;
-    aspect-ratio: auto;
-    background: #d9d2fa;
-  }
-  .tone1 .landscape {
-    background: #c4e7df;
-  }
-  .campus {
-    top: auto;
-    height: 81%;
-  }
-  .price {
-    padding: 17px 12px;
-  }
-  .price strong {
-    font-size: 34px;
-    margin: 0 auto 10px;
-  }
-  .price span,
-  .skip {
-    font-size: 14px;
-  }
-  .pick {
-    font-size: 14px;
-    padding: 11px 4px;
-    gap: 4px;
-  }
-  .pick svg.lucide {
-    width: 16px;
-  }
-  .badge {
-    top: 8px;
-    left: 9px;
-    font-size: 13px;
-    padding: 5px 10px;
   }
   .vs {
     width: 34px;
@@ -731,13 +642,7 @@ fieldset .primary {
   .cards {
     margin-top: 27px;
   }
-  .price {
-    padding: 18px 26px 23px;
-  }
-  .price strong {
-    margin-bottom: 13px;
-    font-size: 46px;
-  }
+
   .skip {
     margin-top: 17px;
   }
@@ -757,130 +662,290 @@ fieldset .primary {
 .intro .cards {
   margin-top: 24px;
 }
-.profile,
-.actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+
+.finder fieldset {
+  margin-bottom: 0;
 }
-.profile {
-  margin: 12px auto 0;
-  color: var(--violet);
-  font-weight: 620;
-  font-size: 15px;
+.finder .cards {
+  margin: 28px 0 24px;
 }
-.profile:hover {
-  text-decoration: underline;
+.picker,
+.summary-school {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 6px 20px #21194d0a;
+  text-align: left;
 }
-.actions {
-  margin: 25px auto 16px;
-  flex-wrap: wrap;
-  gap: 18px;
+.landscape {
+  overflow: hidden;
+  border-radius: 19px 19px 0 0;
+  background: var(--light);
+  aspect-ratio: 2.55;
 }
-.price {
+.campus {
+  object-fit: cover;
+}
+.fields {
   padding: 18px 22px 22px;
 }
-.price h2 {
-  font-size: clamp(19px, 1.67vw, 24px);
-  margin-bottom: 13px;
-  text-wrap: balance;
+.lookup + .lookup {
+  margin-top: 15px;
 }
-.price strong {
-  margin: 0 auto;
-  font-size: clamp(35px, 3.2vw, 46px);
+.lookup label {
+  color: var(--accent);
+  font-weight: 750;
+  font-size: 15px;
 }
-.price p {
-  font-size: 14px;
-  margin: 0 auto 17px;
+.searchbox {
+  position: relative;
 }
-.badge {
-  font-size: 13px;
-}
-.lookup {
-  margin: 15px 0;
-}
-.lookup small {
+.searchbox > svg,
+.searchbox > button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--muted);
 }
+.searchbox > svg {
+  left: 13px;
+  pointer-events: none;
+}
+.searchbox > button {
+  right: 6px;
+  padding: 7px;
+}
+.searchbox input {
+  padding: 13px 40px;
+  text-overflow: ellipsis;
+}
+.searchbox input:disabled {
+  background: #f8f8fc;
+  opacity: 1;
+}
+.searchbox input::placeholder,
+.student input::placeholder {
+  color: #77758a;
+}
 .matches {
-  max-height: 160px;
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  padding: 6px;
+  max-height: min(230px, 36svh);
   overflow: auto;
-  background: #faf9ff;
+  overscroll-behavior: contain;
+  background: white;
+  box-shadow: 0 10px 24px #25194722;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  font-size: 14px;
 }
 .matches button {
-  width: 100%;
   display: block;
+  width: 100%;
   text-align: left;
-  padding: 9px 14px;
+  padding: 10px;
   font-weight: 650;
-  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  border-radius: 7px;
 }
-.matches button:hover,
-.matches button:focus-visible {
-  background: #efebff;
+.matches button[aria-selected="true"],
+.matches button:hover {
+  background: var(--light);
+  color: var(--accent);
 }
-.matches button:focus-visible {
-  outline-offset: -3px;
+.matches small,
+.location {
+  font-size: 13px;
+  font-weight: 480;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.location {
+  margin-top: 6px;
+}
+.student {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1.15fr;
+  gap: 20px;
+  align-items: end;
+  text-align: left;
+}
+.student .primary {
+  height: 48px;
+  margin: 0;
+}
+.finder .fine {
+  margin: 16px auto 0;
+  max-width: 660px;
+}
+.finder [role="alert"] {
+  margin-bottom: 14px;
+}
+.campus-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.caption {
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.caption span {
+  display: block;
+  font-weight: 650;
+  color: var(--accent);
+  margin-top: 6px;
+}
+.caption small {
+  color: var(--muted);
+}
+.credit-btn {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 5px 9px;
+  background: #16152adc;
+  border-radius: 8px;
+  color: white;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.credit-btn svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.credit {
+  position: absolute;
+  inset: 5px 5px 42px;
+  overflow: auto;
+  background: #151328ed;
+  color: white;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.credit a {
+  text-decoration: underline;
+}
+input[hidden] {
+  display: none;
 }
 .switch {
   max-width: 100%;
 }
-.verdict .link {
-  margin-top: 8px;
-}
 .notice strong {
   color: #2e235d;
 }
-@media (min-width: 731px) {
-  .price h2 {
-    min-height: 2.5em;
-    display: grid;
-    align-content: center;
-    margin-bottom: 6px;
+@media (min-width: 731px) and (max-height: 800px) {
+  .landscape {
+    aspect-ratio: 2.9;
   }
-  .price {
-    padding-top: 10px;
+  .intro {
+    padding-top: 18px;
+  }
+  .fields {
+    padding: 13px 18px;
+  }
+  .finder .cards {
+    margin-top: 18px;
+  }
+  .subtitle {
+    margin-top: 12px;
   }
 }
 @media (max-width: 730px) {
   .intro {
     padding-top: 22px;
   }
-  .profile {
-    font-size: 13px;
+  .intro h1 {
+    font-size: clamp(27px, 7vw, 34px);
   }
-  .price {
-    padding: 14px 8px;
+  .cards {
+    gap: 0;
+  }
+  .cards .vs {
+    grid-row: 2;
+    position: relative;
+    inset: auto;
+    transform: none;
+    margin: -4px auto;
+  }
+  .picker .landscape {
+    aspect-ratio: 3;
+    max-height: 150px;
+    width: 100%;
+  }
+  .fields {
+    padding: 12px;
     min-width: 0;
   }
-  .price h2 {
-    font-size: 17px;
-    margin-bottom: 7px;
-    overflow-wrap: anywhere;
+  .lookup + .lookup {
+    margin-top: 10px;
   }
-  .price span,
-  .price p {
+  .lookup label {
+    font-size: 14px;
+  }
+  .searchbox input {
+    font-size: 16px;
+    padding: 11px 30px 11px 29px;
+  }
+  .searchbox > svg {
+    left: 7px;
+    width: 16px;
+  }
+  .searchbox > button {
+    right: 0;
+    padding: 6px;
+  }
+  .student {
+    grid-template-columns: 1fr 1.4fr;
+    gap: 12px;
+  }
+  .student label {
     font-size: 12px;
   }
-  .price p {
-    margin-bottom: 10px;
+  .student .primary {
+    grid-column: span 2;
   }
-  .price strong {
-    font-size: clamp(21px, 7vw, 32px);
+  .matches {
+    max-height: 188px;
   }
-  .campus {
-    height: 74%;
+  .campus-pair {
+    gap: 8px;
   }
-  .pick {
-    font-size: 12px;
+  .summary-school .landscape {
+    aspect-ratio: 1.4;
   }
-  .badge {
-    max-width: 90%;
+  .caption {
+    padding: 9px;
+    font-size: 14px;
+  }
+  .caption small,
+  .credit,
+  .credit-btn {
     font-size: 11px;
   }
-  .actions .dark,
-  .actions .link {
-    font-size: 13px;
+  .credit-btn {
+    padding: 4px;
+    right: 4px;
+    bottom: 4px;
+    max-width: calc(100% - 8px);
+  }
+}
+@media (max-width: 370px) {
+  .student {
+    grid-template-columns: 1fr;
+  }
+  .student .primary {
+    grid-column: 1;
   }
 }

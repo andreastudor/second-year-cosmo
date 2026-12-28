@@ -1,0 +1,60 @@
+import { expect, test } from "vitest";
+import { salary, searchMatches } from "./Universities";
+import { readFileSync } from "node:fs";
+
+test("exact abbreviations beat name prefixes and city search ignores accents", () => {
+  const schools = [
+    { name: "Mitchell College", extra: "New London, CT" },
+    {
+      name: "Massachusetts Institute of Technology",
+      extra: "MIT Cambridge, MA",
+    },
+    { name: "University of Puerto Rico-Mayagüez", extra: "Mayagüez, PR" },
+  ];
+  const find = (term: string) => searchMatches(schools, term, (s) => s.extra);
+  expect(find("mit")[0]).toBe(schools[1]);
+  expect(find("mayaguez")).toEqual([schools[2]]);
+  expect(find("Cambridge")).toEqual([schools[1]]);
+});
+
+test("a major can be found by exact name or CIP and keeps its salary basis", () => {
+  const econ = {
+    name: "Economics",
+    code: "45.06",
+    offering: "reported",
+    pay: 74244,
+    year: 2031,
+    source: "school_major",
+  };
+  const related = {
+    name: "Economics and Computer Science",
+    code: "30.39",
+    offering: "not_offered",
+    pay: 59132,
+    source: "national_major",
+  };
+  for (const term of ["Economics", "45.06"])
+    expect(searchMatches([related, econ], term, (m) => m.code)[0]).toBe(econ);
+  expect(salary(econ)).toContain("$74,244 (2031) · School data");
+  expect(salary(related)).toContain("US average · Not listed at this school");
+  expect(salary({ ...econ, pay: undefined })).toBe("Pay unavailable");
+});
+
+test("photos have unique paths, credits and license links for attribution", () => {
+  const photos: Record<
+    string,
+    { path: string; author: string; license: string; terms?: string }
+  > = JSON.parse(readFileSync("public/campuses.json", "utf8"));
+  const paths = new Set<string>();
+  for (const [id, photo] of Object.entries(photos)) {
+    expect(id).toMatch(/^\d+$/);
+    expect(photo.path).toMatch(/^[a-f0-9]\/[a-f0-9]{2}\/[^/]+\.jpe?g$/i);
+    paths.add(photo.path);
+    expect(photo.author).toBeTruthy();
+    expect(photo.license).toBeTruthy();
+    if (photo.license.startsWith("CC BY"))
+      expect(photo.terms).toMatch(/^https:\/\/creativecommons.org\//);
+  }
+  expect(paths.size).toEqual(Object.keys(photos).length);
+  expect(photos["174066"].path).toContain("UMN-NorthrupMall");
+});
