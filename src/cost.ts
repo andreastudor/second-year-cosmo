@@ -74,6 +74,13 @@ export function schedule(o: Offer) {
   return years.map((y) => o.cost - (y <= o.years ? o.aid : 0));
 }
 export const total = (o: Offer) => schedule(o).reduce((a, b) => a + b, 0);
+export function yearCosts(o: Offer) {
+  let running = 0;
+  return schedule(o).map((annual) => {
+    running += annual;
+    return { annual, running };
+  });
+}
 export function compare(offers: Offer[], active: number) {
   const other = 1 - active;
   const base = total(offers[other]);

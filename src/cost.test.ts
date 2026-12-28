@@ -7,6 +7,7 @@ import {
   cents,
   question,
   years,
+  yearCosts,
 } from "./cost";
 import { makePlan, extractPrice } from "../api/gradbuddy";
 // GradBuddy /v1/plan estimates captured 2026-12-27. No API call or personal details required on load.
@@ -71,6 +72,20 @@ test("estimates retain all recurring aid and reject incomplete data", () => {
 test("one-time award applies only in Year 1", () => {
   expect(schedule(sample[0])).toEqual([1200000, 1600000, 1600000, 1600000]);
   expect(total(sample[0])).toBe(6000000);
+});
+test("each year has a running cost even without aid", () => {
+  const costs = yearCosts({ ...sample[0], cost: 5035600, aid: 0 });
+  expect(costs.map((y) => y.running)).toEqual([
+    5035600, 10071200, 15106800, 20142400,
+  ]);
+  expect(costs.every((y) => y.annual === 5035600)).toBe(true);
+});
+test("running cost follows actual award years, including expiration", () => {
+  const offer = { ...sample[0], years: 2 };
+  const costs = yearCosts(offer);
+  expect(costs[1]).toEqual({ annual: 1200000, running: 2400000 });
+  expect(costs[2]).toEqual({ annual: 1600000, running: 4000000 });
+  expect(costs[3].running).toBe(total(offer));
 });
 test("offer B wins at three payments", () => {
   expect(compare(sample, 1).required).toBe(3);

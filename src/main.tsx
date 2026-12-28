@@ -21,6 +21,7 @@ import { CampusPhoto } from "./CampusPhoto";
 import {
   years,
   schedule,
+  yearCosts,
   total,
   compare,
   money,
@@ -331,6 +332,10 @@ function Comparison({
   const other = 1 - active,
     o = offers[active];
   const { required, delta, deltas } = compare(offers, active);
+  const [year, selectYear] = useState(1);
+  const costs = offers.map(yearCosts);
+  const throughYear =
+    costs[other][year - 1].running - costs[active][year - 1].running;
   function update(change: Partial<Offer>) {
     set(offers.map((v, i) => (i === active ? { ...v, ...change } : v)));
   }
@@ -394,15 +399,15 @@ function Comparison({
               ? "Both universities have the same four-year cost."
               : win(delta) + " over four years."}
           </b>{" "}
-          GradBuddy estimates aid for the first year. Change how long it lasts
-          to test different outcomes.
+          {offers.some((v) => v.aid > 0) &&
+            "GradBuddy estimates first-year aid. Change how long it lasts to test different outcomes."}
         </p>
       )}
       <section className="paper">
         <div className="row">
-          <h2>What if my aid renews?</h2>
+          <h2>Cost by year</h2>
           <select
-            aria-label="Explore scholarship for"
+            aria-label="Select university to explore"
             className="switch"
             value={active}
             onChange={(e) => focus(+e.target.value)}
@@ -415,35 +420,82 @@ function Comparison({
           </select>
         </div>
         <p>
-          {o.name} · {money(o.aid)} in annual aid. {offers[other].name} stays at{" "}
-          {money(offers[other].aid)} for {offers[other].years} year
-          {offers[other].years > 1 ? "s" : ""}.
+          Choose a year to see the total cost through that year for {o.name}.
         </p>
-        <div className="segments">
+        <div
+          className="segments year-picker"
+          role="group"
+          aria-label="Cost by year"
+        >
           {years.map((y, i) => (
             <button
               key={y}
-              className={"tone" + (deltas[i] > 0 ? active : other)}
-              aria-pressed={o.years === y}
-              disabled={!o.aid}
-              onClick={() => update({ years: y })}
+              type="button"
+              className={"tone" + active}
+              aria-pressed={year === y}
+              onClick={() => selectYear(y)}
             >
-              <b>
-                {y} year{y === 1 ? "" : "s"}
-              </b>
-              <small>
-                {deltas[i] === 0
-                  ? "Tie"
-                  : money(Math.abs(deltas[i])) +
-                    (deltas[i] > 0 ? " less" : " more")}
-              </small>
+              <b>Year {y}</b>
+              <small>{money(costs[active][i].running)} total</small>
             </button>
           ))}
         </div>
+        <div className="year-summary" aria-live="polite">
+          {offers.map((offer, i) => (
+            <div key={i}>
+              <strong>{offer.name}</strong>
+              <div>
+                Year {year} cost <b>{money(costs[i][year - 1].annual)}</b>
+              </div>
+              <div>
+                Total through year {year}{" "}
+                <b>{money(costs[i][year - 1].running)}</b>
+              </div>
+            </div>
+          ))}
+        </div>
         <p className="threshold" aria-live="polite">
-          {o.aid ? threshold : "No award entered. Renewal has no effect."}
+          {throughYear === 0 ? "Both schools cost the same" : win(throughYear)}{" "}
+          through year {year}.
         </p>
-        <table>
+        {o.aid > 0 ? (
+          <>
+            <h3>What if my aid renews?</h3>
+            <p>
+              Choose how many years you get {money(o.aid)} in annual aid at{" "}
+              {o.name}. Each option compares four-year costs with{" "}
+              {offers[other].name}.
+            </p>
+            <div className="segments" role="group" aria-label="Years of aid">
+              {years.map((y, i) => (
+                <button
+                  key={y}
+                  className={"tone" + (deltas[i] > 0 ? active : other)}
+                  aria-pressed={o.years === y}
+                  onClick={() => update({ years: y })}
+                >
+                  <b>
+                    {y} year{y === 1 ? "" : "s"}
+                  </b>
+                  <small>
+                    {deltas[i] === 0
+                      ? "Tie"
+                      : money(Math.abs(deltas[i])) +
+                        (deltas[i] > 0 ? " less" : " more")}
+                  </small>
+                </button>
+              ))}
+            </div>
+            <p className="threshold" aria-live="polite">
+              {threshold}
+            </p>
+          </>
+        ) : (
+          <p className="fine">
+            {o.name} has no aid included, so the annual cost stays the same.
+          </p>
+        )}
+        <table aria-label="Four-year cost breakdown">
           <thead>
             <tr>
               <th>Net cost</th>
@@ -456,11 +508,11 @@ function Comparison({
           </thead>
           <tbody>
             {years.map((y, j) => (
-              <tr key={y}>
+              <tr key={y} className={y === year ? "current-year" : undefined}>
                 <th>Year {y}</th>
                 {offers.map((v, i) => (
                   <td key={i}>
-                    {money(schedule(v)[j])}
+                    {money(costs[i][j].annual)}
                     {j > 0 && v.aid > 0 && j < v.years ? (
                       <small>Conditional</small>
                     ) : null}
@@ -469,7 +521,7 @@ function Comparison({
               </tr>
             ))}
             <tr className="totals">
-              <th>Total</th>
+              <th>4-year total</th>
               {offers.map((v, i) => (
                 <td key={i}>{money(total(v))}</td>
               ))}
@@ -477,7 +529,7 @@ function Comparison({
           </tbody>
         </table>
         <div className="row result">
-          <strong aria-live="polite">{win(delta)}</strong>
+          <strong aria-live="polite">{win(delta)} over four years</strong>
           <button className="primary" onClick={() => open("finance")}>
             Can I afford {o.name}? <ChevronRight />
           </button>
