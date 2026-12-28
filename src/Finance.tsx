@@ -6,6 +6,9 @@ type Result = {
   kind: string;
   borrowed: number;
   repaid?: number;
+  monthly?: number;
+  months?: number;
+  minimumCost?: number;
   gap?: {
     total?: number;
     gap?: number;
@@ -15,10 +18,7 @@ type Result = {
   link?: string;
 };
 type College = { id: string; name: string };
-export const states =
-  "AK AL AR AS AZ CA CO CT DC DE FL GA GU HI IA ID IL IN KS KY LA MA MD ME MI MN MO MP MS MT NC ND NE NH NJ NM NV NY OH OK OR PA PR RI SC SD TN TX UT VA VI VT WA WI WV WY".split(
-    " ",
-  );
+import { states, stateNames } from "./states";
 export async function request(path = "", body?: object) {
   const response = await fetch(
     "/api/gradbuddy" + path,
@@ -58,6 +58,24 @@ function Summary({ result: r }: { result: Result }) {
       <strong>{usd(r.borrowed)} borrowed</strong>
       {r.repaid != null && (
         <p>{usd(r.repaid)} total repayment over the life of the loans</p>
+      )}
+      {r.monthly != null && (
+        <p>
+          {usd(r.monthly)} starting monthly payment
+          {r.months ? " · " + r.months + " months of repayment" : ""}. Payments
+          may change over time.
+        </p>
+      )}
+      {r.minimumCost != null && r.repaid != null && (
+        <p>
+          Paying only the minimum would total {usd(r.minimumCost)}
+          {r.minimumCost > r.repaid
+            ? ", or " +
+              usd(Math.round((r.minimumCost - r.repaid) * 100) / 100) +
+              " more"
+            : ""}
+          .
+        </p>
       )}
       {r.link && (
         <p>
@@ -237,7 +255,9 @@ export function Finance({ o }: { o: Offer }) {
               >
                 <option value="">Select</option>
                 {states.map((s) => (
-                  <option key={s}>{s}</option>
+                  <option key={s} value={s}>
+                    {stateNames[s]}
+                  </option>
                 ))}
               </select>
             </label>

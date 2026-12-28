@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Search, X, ArrowRight, GraduationCap } from "lucide-react";
-import { request, states } from "./Finance";
+import { stateNames, states, locationName } from "./states";
+import { request } from "./Finance";
 import { priced, usd, type Major, type Offer, type School } from "./cost";
 import { CampusPhoto } from "./CampusPhoto";
 
@@ -367,7 +368,6 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
               aria-label={"School " + (i + 1)}
               className={"picker tone" + i}
             >
-              <CampusPhoto school={school} side={i} />
               <div className="fields">
                 <Lookup
                   index={i}
@@ -381,8 +381,14 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
                         ? "Loading universities…"
                         : "Search by university or city"
                   }
-                  detail={(s) => s.location}
-                  keywords={(s) => (s.alias ?? "") + " " + s.location}
+                  detail={(s) => locationName(s.location)}
+                  keywords={(s) =>
+                    (s.alias ?? "") +
+                    " " +
+                    s.location +
+                    " " +
+                    locationName(s.location)
+                  }
                   select={(s) => update(i, { school: s, program: null })}
                 />
                 <Programs
@@ -392,9 +398,9 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
                   select={(program) => update(i, { school, program })}
                 />
               </div>
+              <CampusPhoto school={school} />
             </div>
           ))}
-          <span className="vs">vs</span>
         </div>
         {failed && (
           <p role="alert">
@@ -424,7 +430,9 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
                 Select state
               </option>
               {states.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {stateNames[s]}
+                </option>
               ))}
             </select>
           </label>

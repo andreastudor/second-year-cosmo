@@ -1,7 +1,27 @@
 import { useEffect, useState, useRef, useSyncExternalStore } from "react";
 import { Camera, ImagePlus } from "lucide-react";
 import type { School } from "./cost";
-import { Campus } from "./Campus";
+type Location = [number, number];
+let positions: Promise<Record<string, Location>> | undefined;
+function locations() {
+  return (positions ??= fetch("/locations.json")
+    .then((res) => res.json())
+    .catch(() => {
+      positions = undefined;
+      return {};
+    }));
+}
+export function aerialUrl([x, y]: Location) {
+  const dx = 0.0058 / Math.cos((y * Math.PI) / 180);
+  const box = [x - dx, y - 0.0031, x + dx, y + 0.0031]
+    .map((n) => n.toFixed(6))
+    .join(",");
+  return (
+    "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=" +
+    box +
+    "&bboxSR=4326&imageSR=3857&size=1440,768&format=jpg&f=image"
+  );
+}
 
 type Credit = { path: string; author: string; license: string; terms?: string };
 let directory: Promise<Record<string, Credit>> | undefined;
@@ -29,17 +49,13 @@ function changePhoto(key: string, url?: string) {
   else local.delete(key);
   listeners.forEach((fn) => fn());
 }
-export function CampusPhoto({
-  school,
-  side,
-}: {
-  school: School | null;
-  side: number;
-}) {
-  return <Photo key={school?.id ?? "empty"} school={school} side={side} />;
+export function CampusPhoto({ school }: { school: School | null }) {
+  return school ? <Photo key={school.id} school={school} /> : null;
 }
-function Photo({ school, side }: { school: School | null; side: number }) {
-  const key = school?.id ?? "";
+function Photo({ school }: { school: School }) {
+  const key = school.id;
+  const [aerial, setAerial] = useState<string | null>();
+  const [offline, setOffline] = useState(false);
   const [credit, set] = useState<Credit | null>();
   const [failed, fail] = useState(false);
   const [loaded, setLoaded] = useState("");
@@ -49,37 +65,49 @@ function Photo({ school, side }: { school: School | null; side: number }) {
   const personal = useSyncExternalStore(subscribe, () => local.get(key));
   useEffect(() => {
     let current = true;
-    if (key)
-      photos().then((d) => {
-        if (current) set(d[key] ?? null);
-      });
+    locations().then((d) => {
+      if (current) setAerial(d[key] ? aerialUrl(d[key]) : null);
+    });
+    photos().then((d) => {
+      if (current) set(d[key] ?? null);
+    });
     return () => {
       current = false;
     };
   }, [key]);
   const root = "https://upload.wikimedia.org/wikipedia/commons/";
   const filename = credit?.path.split("/").pop();
+  const fromAir = !personal && (failed || credit === null);
   const src =
     personal ||
     (credit && !failed
       ? root + "thumb/" + credit.path + "/1280px-" + filename
-      : undefined);
+      : fromAir && !offline
+        ? aerial
+        : undefined);
   return (
     <div className="landscape">
-      {(!src || loaded !== src) && <Campus side={side} />}
+      {loaded !== src && !offline && aerial !== null && (
+        <span className="loading-photo">Loading photo…</span>
+      )}
       {src && (
         <img
           src={src}
           className="campus"
           style={{ opacity: loaded === src ? 1 : 0 }}
           onLoad={() => setLoaded(src)}
-          alt={school?.name + " campus"}
+          alt={
+            fromAir
+              ? "Aerial view near the listed address of " + school.name
+              : school.name + " campus"
+          }
           referrerPolicy="no-referrer"
           onError={(e) => {
             if (personal) {
               changePhoto(key);
               warn("Could not read this photo.");
-            } else if (credit && e.currentTarget.src.includes("/thumb/"))
+            } else if (fromAir) setOffline(true);
+            else if (credit && e.currentTarget.src.includes("/thumb/"))
               e.currentTarget.src = root + credit.path;
             else fail(true);
           }}
@@ -87,7 +115,18 @@ function Photo({ school, side }: { school: School | null; side: number }) {
       )}
       {school && (
         <>
-          {src && loaded === src && !personal && credit && (
+          {fromAir && src && loaded === src && (
+            <a
+              className="credit-btn"
+              href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer"
+              target="_blank"
+              rel="noreferrer"
+              title="Area around the school's reported address"
+            >
+              Aerial view · USGS
+            </a>
+          )}
+          {src && loaded === src && !personal && !fromAir && credit && (
             <button
               type="button"
               className="credit-btn"
@@ -98,7 +137,7 @@ function Photo({ school, side }: { school: School | null; side: number }) {
               Credit
             </button>
           )}
-          {open && credit && !personal && (
+          {open && credit && !personal && !fromAir && (
             <div className="credit">
               <a
                 href={"https://commons.wikimedia.org/wiki/File:" + filename}
@@ -118,7 +157,7 @@ function Photo({ school, side }: { school: School | null; side: number }) {
               . Cropped to fit.
             </div>
           )}
-          {((!src && (failed || credit === null)) || personal) && (
+          {((!src && (offline || aerial === null)) || personal) && (
             <>
               <input
                 ref={file}
@@ -153,7 +192,7 @@ function Photo({ school, side }: { school: School | null; side: number }) {
                 }
               >
                 <ImagePlus />
-                {personal ? "Remove local photo" : "Illustration · Add photo"}
+                {personal ? "Remove local photo" : "Add local photo"}
               </button>
               {error && (
                 <span className="credit" role="alert">

@@ -2,8 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowRight,
-  Globe2,
-  Columns2,
   Plus,
   PenLine,
   X,
@@ -13,7 +11,9 @@ import {
   LockKeyhole,
   ChevronRight,
 } from "lucide-react";
-import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/public-sans";
+import "@fontsource-variable/source-serif-4";
+import { Planner, Challenge } from "./Tools";
 import "./style.css";
 import { Finance } from "./Finance";
 import { Universities, salary } from "./Universities";
@@ -317,6 +317,7 @@ function Comparison({
   custom,
   open,
   back,
+  plan,
 }: {
   offers: Offer[];
   set: (v: Offer[]) => void;
@@ -325,6 +326,7 @@ function Comparison({
   custom: boolean;
   open: (s: string) => void;
   back: () => void;
+  plan: () => void;
 }) {
   const other = 1 - active,
     o = offers[active];
@@ -357,7 +359,8 @@ function Comparison({
       <div className="row">
         <h1>Four-year comparison</h1>
         <button className="link" onClick={back}>
-          <PenLine /> {custom ? "Find universities" : "Change schools or majors"}
+          <PenLine />{" "}
+          {custom ? "Find universities" : "Change schools or majors"}
         </button>
       </div>
       <div className="campus-pair">
@@ -371,7 +374,6 @@ function Comparison({
                   location: "",
                 }
               }
-              side={i}
             />
             <div className="caption">
               <b>{offer.name}</b>
@@ -498,6 +500,17 @@ function Comparison({
       </section>
       <section className="paper row">
         <div>
+          <h3>How much is still unfunded?</h3>
+          <p className="fine">
+            Include savings, family support and earnings for both schools.
+          </p>
+        </div>
+        <button className="link" onClick={plan}>
+          Open funding planner <ArrowRight />
+        </button>
+      </section>
+      <section className="paper row">
+        <div>
           <h3>Verify {o.name}’s terms</h3>
           <label className="check">
             <input
@@ -520,16 +533,19 @@ function Comparison({
 }
 
 function App() {
-  const [intl, setIntl] = useState(
-    new URLSearchParams(location.search).get("demo") === "minnesota",
-  );
-  function navigate(toInternational: boolean) {
-    history.replaceState(
-      null,
-      "",
-      toInternational ? "?demo=minnesota" : "?demo=offers",
-    );
-    setIntl(toInternational);
+  const pages = [
+    ["offers", "Compare"],
+    ["budget", "Funding planner"],
+    ["challenge", "Aid challenge"],
+    ["minnesota", "International check"],
+  ];
+  const [page, setPage] = useState(() => {
+    const q = new URLSearchParams(location.search).get("demo");
+    return pages.find((v) => v[0] === q)?.[0] ?? "offers";
+  });
+  function navigate(to: string) {
+    history.replaceState(null, "", "?demo=" + to);
+    setPage(to);
     window.scrollTo(0, 0);
   }
   const [offers, set] = useState<Offer[]>([]);
@@ -547,28 +563,20 @@ function App() {
             Second Year
           </a>
           <nav>
-            <a
-              className={!intl ? "selected" : ""}
-              href="?demo=offers"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(false);
-              }}
-            >
-              <Columns2 />
-              Compare offers
-            </a>
-            <a
-              className={intl ? "selected" : ""}
-              href="?demo=minnesota"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(true);
-              }}
-            >
-              <Globe2 />
-              International check
-            </a>
+            {pages.map(([id, label]) => (
+              <a
+                key={id}
+                href={"?demo=" + id}
+                className={page === id ? "selected" : ""}
+                aria-current={page === id ? "page" : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(id);
+                }}
+              >
+                {label}
+              </a>
+            ))}
           </nav>
           <button className="dark" onClick={() => open("edit")}>
             {custom ? <PenLine /> : <Plus />}
@@ -576,20 +584,29 @@ function App() {
           </button>
         </div>
       </header>
-      <main className="intro" hidden={intl || !searching}>
-        <h1>
-          Compare{" "}
-          <span>
-            universities
-            <svg viewBox="0 0 200 16" aria-hidden="true">
-              <path d="M3 12Q95 -2 197 8Q79 5 4 16Z" fill="#9277ef" />
-            </svg>
-          </span>
-        </h1>
-        <p className="subtitle">
-          Choose two schools and majors to compare four-year costs and starting
-          pay.
-        </p>
+      <main className="intro" hidden={page !== "offers" || !searching}>
+        <div className="mast">
+          <div>
+            <h1>What will college cost?</h1>
+            <p className="subtitle">
+              Compare four years of costs and starting pay. See what changes if
+              your scholarship ends early.
+            </p>
+          </div>
+          <a
+            className="quad"
+            href="https://commons.wikimedia.org/wiki/File:University_of_Washington_Quad%2C_Spring_2007.jpg"
+            target="_blank"
+            rel="noreferrer"
+            title="Punctured Bicycle, public domain"
+          >
+            <img
+              src="/quad.jpg"
+              alt="Students walking through the cherry trees at the University of Washington"
+            />
+            <span>University of Washington</span>
+          </a>
+        </div>
         <Universities
           save={(values) => {
             set(values);
@@ -600,9 +617,16 @@ function App() {
           }}
         />
       </main>
-      {intl ? (
+      <div hidden={page !== "budget"}>
+        <Planner offers={offers} compare={() => navigate("offers")} />
+      </div>
+      <div hidden={page !== "challenge"}>
+        <Challenge plan={() => navigate("budget")} />
+      </div>
+      {page === "minnesota" ? (
         <International values={funds} set={setFunds} />
       ) : (
+        page === "offers" &&
         !searching && (
           <Comparison
             offers={offers}
@@ -611,6 +635,7 @@ function App() {
             focus={focus}
             custom={custom}
             open={open}
+            plan={() => navigate("budget")}
             back={() => {
               search(true);
               window.scrollTo(0, 0);
@@ -639,7 +664,7 @@ function App() {
             <Editor
               initial={custom ? offers : undefined}
               save={(values) => {
-                navigate(false);
+                navigate("offers");
                 set(values);
                 personal(true);
                 focus(values[1].aid ? 1 : 0);
