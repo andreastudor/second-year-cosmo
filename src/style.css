@@ -1035,28 +1035,65 @@ label,
   border-radius: 8px 8px 0 0;
   background: #f1f3ee;
 }
-.local-photo {
+.landscape.school-mark {
+  background: #f7f8f6;
   display: grid;
-  justify-items: center;
-  align-content: center;
-  font-size: 13px;
-  color: var(--muted);
+  place-items: center;
   text-align: center;
+  border: 1px solid var(--line);
+  container-type: inline-size;
 }
-.add-photo {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 44px;
-  padding: 6px;
-  font-size: 13px;
-  color: var(--muted);
+.school-mark.reverse {
+  background: #233e44;
 }
-.add-photo:hover {
-  text-decoration: underline;
+.school-mark img {
+  position: absolute;
+  width: 72%;
+  height: 62%;
+  object-fit: contain;
 }
-.add-photo svg {
-  width: 16px;
+.school-mark img.small-mark {
+  width: min(22%, 64px);
+  height: min(64%, 64px);
+}
+.school-mark span {
+  font-family: "Source Serif 4 Variable", serif;
+  font-size: clamp(12px, 5cqw, 26px);
+  line-height: 1.08;
+  width: 88%;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.housing {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.housing label {
+  margin-top: 8px;
+  display: block;
+}
+.loan-details {
+  margin: 14px 0;
+}
+.loan-details summary,
+.housing summary {
+  cursor: pointer;
+  color: var(--pine);
+  font-weight: 600;
+}
+.loan-details[open] summary {
+  margin-bottom: 12px;
+}
+.loan-details .check {
+  margin: 12px 0;
+}
+.loan-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  padding: 7px 0;
 }
 .loading-photo {
   position: absolute;

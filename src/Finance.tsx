@@ -2,21 +2,9 @@ import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { money, usd, total, type Offer } from "./cost";
 
-type Result = {
-  kind: string;
-  borrowed: number;
-  repaid?: number;
-  monthly?: number;
-  months?: number;
-  minimumCost?: number;
-  gap?: {
-    total?: number;
-    gap?: number;
-    years?: { year: number; amount: number }[];
-  };
-  filled?: string[];
-  link?: string;
-};
+export type Result = ReturnType<
+  typeof import("../api/gradbuddy").summarizePlan
+>;
 type College = { id: string; name: string };
 import { states, stateNames } from "./states";
 export async function request(path = "", body?: object) {
@@ -35,6 +23,23 @@ export async function request(path = "", body?: object) {
   return data;
 }
 function Summary({ result: r }: { result: Result }) {
+  return (
+    <>
+      <Outcome result={r} />
+      {r.link && (
+        <p>
+          <a href={r.link} target="_blank" rel="noreferrer">
+            {r.kind === "no-plan"
+              ? "Explore fixes in GradBuddy"
+              : "Open in GradBuddy"}{" "}
+            <ExternalLink size={14} />
+          </a>
+        </p>
+      )}
+    </>
+  );
+}
+function Outcome({ result: r }: { result: Result }) {
   if (r.kind === "no-loans") return <p>No loans needed.</p>;
   if (r.kind === "no-plan")
     return (
@@ -46,16 +51,34 @@ function Summary({ result: r }: { result: Result }) {
               ? usd(r.gap.gap) + " monthly gap"
               : "No viable plan found"}
         </strong>
+        {r.gap?.budget != null && r.gap.need != null && (
+          <p>
+            Monthly budget {usd(r.gap.budget)} · Minimum needed{" "}
+            {usd(r.gap.need)}
+          </p>
+        )}
         {r.gap?.years?.map((y) => (
           <div key={y.year}>
             Year {y.year} short by {usd(y.amount)}
           </div>
         ))}
+        {r.fixes?.length ? (
+          <details className="loan-details">
+            <summary>Ways to close the gap</summary>
+            {r.fixes.map((f) => (
+              <p key={f.title}>
+                <b>{f.title}</b>
+                <br />
+                {f.amount || f.body}
+              </p>
+            ))}
+          </details>
+        ) : null}
       </>
     );
   return (
     <>
-      <strong>{usd(r.borrowed)} borrowed</strong>
+      <strong>{usd(r.borrowed!)} borrowed</strong>
       {r.repaid != null && (
         <p>{usd(r.repaid)} total repayment over the life of the loans</p>
       )}
@@ -64,26 +87,65 @@ function Summary({ result: r }: { result: Result }) {
           {usd(r.monthly)} starting monthly payment
           {r.months ? " · " + r.months + " months of repayment" : ""}. Payments
           may change over time.
+          {r.share != null &&
+            " The first payment uses " + r.share + "% of gross starting pay."}
         </p>
       )}
-      {r.minimumCost != null && r.repaid != null && (
+      {r.endYear && <p>Projected payoff in {r.endYear}</p>}
+      {r.parentPayment != null && r.studentPayment != null && (
         <p>
-          Paying only the minimum would total {usd(r.minimumCost)}
-          {r.minimumCost > r.repaid
-            ? ", or " +
-              usd(Math.round((r.minimumCost - r.repaid) * 100) / 100) +
-              " more"
-            : ""}
-          .
+          First payment · Student {usd(r.studentPayment)} · Parent{" "}
+          {usd(r.parentPayment)}
         </p>
       )}
-      {r.link && (
-        <p>
-          <a href={r.link} target="_blank" rel="noreferrer">
-            Open in GradBuddy <ExternalLink size={14} />
-          </a>
-        </p>
-      )}
+      <details className="loan-details">
+        <summary>Borrowing and repayment</summary>
+        {r.byYear?.map((v, i) => (
+          <div className="loan-line" key={i}>
+            Year {i + 1}
+            <b>{usd(v)}</b>
+          </div>
+        ))}
+        {r.loans?.map((v, i) => (
+          <div className="loan-line" key={i}>
+            {v.name}
+            <b>{usd(v.borrowed)}</b>
+          </div>
+        ))}
+        {r.schoolInterest != null && (
+          <div className="loan-line">
+            In-school interest and fees<b>{usd(r.schoolInterest)}</b>
+          </div>
+        )}
+        {r.repaymentInterest != null && (
+          <div className="loan-line">
+            Interest after college<b>{usd(r.repaymentInterest)}</b>
+          </div>
+        )}
+        {r.peak != null && r.peak !== (r.monthly ?? 0) && (
+          <p>Highest regular monthly payment {usd(r.peak)}</p>
+        )}
+        {r.minimumCost != null && r.repaid != null && (
+          <p>
+            <b>Minimum payments</b>
+            <br />
+            {r.minimumMonthly != null && usd(r.minimumMonthly) + " to start · "}
+            {r.minimumMonths && r.minimumMonths + " months · "}
+            {usd(r.minimumCost)} total.
+            {r.minimumCost > r.repaid &&
+              " That adds " +
+                usd(Math.round((r.minimumCost - r.repaid) * 100) / 100) +
+                " to repayment."}
+          </p>
+        )}
+        {r.fixedMonthly != null && r.fixedTotal != null && (
+          <p>
+            <b>Fixed payment</b>
+            <br />
+            {usd(r.fixedMonthly)} per month · {usd(r.fixedTotal)} total
+          </p>
+        )}
+      </details>
     </>
   );
 }
@@ -93,6 +155,8 @@ export function Finance({ o }: { o: Offer }) {
   const [schools, setSchools] = useState<College[]>(source ? [source] : []);
   const [majors, setMajors] = useState<string[]>(source ? [source.major] : []);
   const [scenario, setScenario] = useState(o.years === 4 ? 4 : 1);
+  const [plus, setPlus] = useState(false);
+  const [privateOffer, setPrivateOffer] = useState(false);
   const [results, setResults] = useState<Result[]>([]);
   const [error, warn] = useState("");
   const [loading, busy] = useState(false);
@@ -143,10 +207,9 @@ export function Finance({ o }: { o: Offer }) {
         {o.name} · Your selection <b>{money(total(o))}</b> over four years
       </p>
       {source && (
-        <p className="notice">
-          GradBuddy estimates for {source.name}. Enter annual family support and
-          earnings below to see how they change the amount you need to borrow.
-          Change universities or income in the comparison to update aid.
+        <p className="fine">
+          {source.major} · {stateNames[source.state]} · {usd(o.aid / 100)}{" "}
+          estimated annual aid
         </p>
       )}
       <form
@@ -158,7 +221,10 @@ export function Finance({ o }: { o: Offer }) {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
           const values = Object.fromEntries(
-            inputs.map(([key]) => [key, Number(fd.get(key))]),
+            inputs.map(([key, , initial]) => [
+              key,
+              Number(fd.get(key) ?? initial),
+            ]),
           );
           if (
             Math.round(
@@ -180,6 +246,24 @@ export function Finance({ o }: { o: Offer }) {
               list.push(
                 await request("", {
                   ...values,
+                  housing: source?.housing,
+                  starting_income: fd.get("salary")
+                    ? Number(fd.get("salary"))
+                    : undefined,
+                  monthly: fd.get("monthly")
+                    ? Number(fd.get("monthly"))
+                    : undefined,
+                  parentMonthly: plus
+                    ? Number(fd.get("parentMonthly"))
+                    : undefined,
+                  privateRate:
+                    privateOffer && enabled
+                      ? Number(fd.get("privateRate")) / 100
+                      : undefined,
+                  privateTerm:
+                    privateOffer && enabled
+                      ? Number(fd.get("privateTerm"))
+                      : undefined,
                   college,
                   major: source?.major ?? fd.get("major"),
                   state: source?.state ?? fd.get("state"),
@@ -226,80 +310,175 @@ export function Finance({ o }: { o: Offer }) {
               applies it in Year 1.
             </p>
           )}
-          <label>
-            US college · bachelor’s degree
-            <select
-              required
-              value={college}
-              disabled={!!source}
-              onChange={(e) => pick(e.target.value)}
-            >
-              <option value="">
-                {schools.length ? "Select your college" : "Loading colleges…"}
-              </option>
-              {schools.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="grid">
-            <label>
-              Home state
-              <select
-                name="state"
-                required
-                defaultValue={source?.state ?? ""}
-                disabled={!!source}
-              >
-                <option value="">Select</option>
-                {states.map((s) => (
-                  <option key={s} value={s}>
-                    {stateNames[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Major
-              <select
-                name="major"
-                disabled={!!source}
-                required
-                key={college + majors.length}
-                defaultValue={source?.major ?? ""}
-              >
-                <option value="">Select major</option>
-                {majors.map((name, i) => (
-                  <option key={i}>{name}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <p>Annual costs must total {money(o.cost)} before aid.</p>
-          <div className="grid">
-            {inputs.map(([key, label, value]) => (
-              <label key={key}>
-                {label} ($)
-                <input
+          {!source && (
+            <>
+              <label>
+                US college · bachelor’s degree
+                <select
                   required
+                  value={college}
+                  onChange={(e) => pick(e.target.value)}
+                >
+                  <option value="">
+                    {schools.length
+                      ? "Select your college"
+                      : "Loading colleges…"}
+                  </option>
+                  {schools.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid">
+                <label>
+                  Home state
+                  <select name="state" required defaultValue="">
+                    <option value="">Select</option>
+                    {states.map((s) => (
+                      <option key={s} value={s}>
+                        {stateNames[s]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Major
+                  <select
+                    name="major"
+                    required
+                    key={college + majors.length}
+                    defaultValue=""
+                  >
+                    <option value="">Select major</option>
+                    {majors.map((name, i) => (
+                      <option key={i}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <p>Annual costs must total {money(o.cost)} before aid.</p>
+            </>
+          )}
+          <div className="grid">
+            {inputs
+              .filter(([key]) => !source || key.endsWith("contribution"))
+              .map(([key, label, value]) => (
+                <label key={key}>
+                  {label} ($)
+                  <input
+                    required
+                    type="number"
+                    step=".01"
+                    min="0"
+                    max="10000000"
+                    name={key}
+                    defaultValue={value}
+                  />
+                </label>
+              ))}
+          </div>
+          <details
+            className="loan-details"
+            onInvalidCapture={(e) => {
+              e.currentTarget.open = true;
+            }}
+          >
+            <summary>Adjust pay, monthly budget or loan offers</summary>
+            <div className="grid">
+              <label>
+                Starting salary ($/year)
+                <input
+                  name="salary"
                   type="number"
-                  step=".01"
-                  min="0"
+                  min="1"
                   max="10000000"
-                  name={key}
-                  readOnly={!!source && !key.endsWith("contribution")}
-                  defaultValue={value}
+                  step=".01"
+                  placeholder={
+                    source?.plan?.salary?.toString() ?? "GradBuddy estimate"
+                  }
                 />
               </label>
-            ))}
-          </div>
+              <label>
+                Student budget ($/month)
+                <input
+                  name="monthly"
+                  type="number"
+                  min="1"
+                  max="10000000"
+                  step=".01"
+                  required={plus}
+                  placeholder={plus ? "Enter a budget" : "GradBuddy estimate"}
+                />
+              </label>
+            </div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={plus}
+                onChange={(e) => setPlus(e.target.checked)}
+              />
+              Include Parent PLUS
+            </label>
+            {plus && (
+              <>
+                <label>
+                  Parent budget ($/month)
+                  <input
+                    name="parentMonthly"
+                    required
+                    type="number"
+                    min="0"
+                    max="10000000"
+                    step=".01"
+                  />
+                </label>
+                <p className="fine">
+                  Parent PLUS is a parent loan. GradBuddy combines both budgets.
+                  Each person’s payment may differ from their budget.
+                </p>
+              </>
+            )}
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={privateOffer}
+                onChange={(e) => setPrivateOffer(e.target.checked)}
+              />
+              Use my private loan offer
+            </label>
+            {privateOffer && (
+              <div className="grid">
+                <label>
+                  Annual rate (%)
+                  <input
+                    name="privateRate"
+                    required
+                    type="number"
+                    step=".01"
+                    min="0"
+                    max="100"
+                  />
+                </label>
+                <label>
+                  Term (years)
+                  <input
+                    name="privateTerm"
+                    required
+                    type="number"
+                    min="1"
+                    max="30"
+                    step="1"
+                  />
+                </label>
+              </div>
+            )}
+          </details>
           <p className="fine">
-            This sends these details to GradBuddy. We use the comparison's aid
-            amount and compare private loans on and off with Parent PLUS off.
-            Estimates assume US loan eligibility and do not guarantee approval.
-            Keep plan links private.
+            GradBuddy compares estimated plans with and without private loans
+            using these details. US eligibility is assumed. Keep plan links
+            private.
           </p>
           <button className="primary" disabled={!majors.length}>
             {loading ? "Calculating…" : "Compare loan options"}

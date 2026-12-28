@@ -95,3 +95,17 @@ test("photos have unique paths, credits and license links for attribution", () =
     "Hardin_Administration_Building",
   );
 });
+test("the school logo directory is independent of campus photos", () => {
+  const logos: Record<string, { url: string }> = JSON.parse(
+    readFileSync("public/logos.json", "utf8"),
+  );
+  const commons = JSON.parse(readFileSync("public/campuses.json", "utf8"));
+  expect(logos["180203"].url).toContain("static.wixstatic.com");
+  expect(Object.keys(logos).length).toBeGreaterThan(850);
+  for (const [id, logo] of Object.entries(logos)) {
+    expect(id).toMatch(/^\d+$/);
+    expect(official[id] ?? commons[id] ?? parentCampuses[id]).toBeUndefined();
+    expect(new URL(logo.url).protocol).toBe("https:");
+    expect(logo.url).not.toMatch(overhead);
+  }
+});

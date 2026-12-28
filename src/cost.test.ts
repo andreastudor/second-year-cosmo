@@ -9,7 +9,7 @@ import {
   years,
   yearCosts,
 } from "./cost";
-import { makePlan, extractPrice } from "../api/gradbuddy";
+import { makePlan, extractPrice, summarizePlan } from "../api/gradbuddy";
 // GradBuddy /v1/plan estimates captured 2026-12-27. No API call or personal details required on load.
 const exampleProfile = {
   state: "PA",
@@ -149,4 +149,87 @@ test("rejects unknown fields and incomplete profiles", () => {
   expect(() => makePlan({ ...profile, url: "invalid" })).toThrow();
   expect(() => makePlan({ ...profile, state: "" })).toThrow();
   expect(() => makePlan({ ...profile, award: -1 })).toThrow();
+});
+test("housing and a payment cap carry through without enabling PLUS", () => {
+  const plan = makePlan({
+    ...profile,
+    housing: "off_campus_with_family",
+    monthly: 400,
+    starting_income: 48000,
+  });
+  expect(plan.partner).toBe("second-year");
+  expect(plan.person).toMatchObject({
+    housing: "off_campus_with_family",
+    max_monthly_outlay: 400,
+    show_parent_plus: false,
+    starting_income: 48000,
+  });
+  expect(() => makePlan({ ...profile, housing: "unknown" })).toThrow();
+  expect(() => makePlan({ ...profile, parentMonthly: 200 })).toThrow();
+});
+test("parent budgets and a private offer only reach enabled scenarios", () => {
+  const scenario = {
+    ...profile,
+    monthly: 600,
+    parentMonthly: 350,
+    privateRate: 0.065,
+    privateTerm: 10,
+  };
+  const a = makePlan(scenario).person;
+  expect(a).toMatchObject({
+    show_parent_plus: true,
+    parent_monthly_budget: 350,
+    student_monthly_budget: 600,
+    loan_offers: [{ rate: 0.065, term_years: 10 }],
+  });
+  expect(a).not.toHaveProperty("max_monthly_outlay");
+  expect(
+    makePlan({ ...scenario, show_private_loans: false }).person,
+  ).not.toHaveProperty("loan_offers");
+  expect(() => makePlan({ ...scenario, privateRate: 7 })).toThrow();
+  expect(() => makePlan({ ...scenario, privateTerm: undefined })).toThrow();
+});
+test("plan summaries expose loan costs and retain only GradBuddy links", () => {
+  const link = "https://uat.gradbuddy.io/undergrad-planner?plan=demo&sig=abc";
+  const r = summarizePlan({
+    explanation: { kind: "plan" },
+    person: { family_income: 75000 },
+    result: { total_borrowed: 32000, total_cost: 38000 },
+    model: { end_year: 2036, rec: { view: { months: 60 } } },
+    headline: {
+      monthly_payment: 700,
+      breakdown: {
+        interest_after_grad: 4500,
+        borrowed_by_year: [8000, 8000, 8000, 8000],
+      },
+    },
+    link: { url: link },
+  });
+  expect(r).toMatchObject({
+    endYear: 2036,
+    months: 60,
+    monthly: 700,
+    repaid: 38000,
+    repaymentInterest: 4500,
+    link,
+  });
+  expect(JSON.stringify(r)).not.toContain("75000");
+  expect(
+    summarizePlan({
+      explanation: { kind: "no-loans" },
+      link: { url: "https://gradbuddy.io.example.com/" },
+    }).link,
+  ).toBeUndefined();
+  expect(() => summarizePlan({ explanation: { kind: "plan" } })).toThrow();
+  const gap = { budget: 60, need: 110, gap: 50 };
+  expect(
+    summarizePlan({
+      explanation: {
+        kind: "no-plan",
+        gap,
+        fixes: [{ title: "Help", body: "Details" }],
+      },
+      link: { url: link },
+    }),
+  ).toMatchObject({ gap, link, fixes: [{ title: "Help" }] });
 });

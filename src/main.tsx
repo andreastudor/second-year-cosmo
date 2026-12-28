@@ -24,6 +24,7 @@ import {
   total,
   compare,
   money,
+  usd,
   cents,
   question,
   type Offer,
@@ -369,7 +370,10 @@ function Comparison({
             {offer.source && <CampusPhoto school={offer.source} />}
             <div className="caption">
               <b>{offer.name}</b>
-              {offer.source && <small>{offer.source.major}</small>}
+              {offer.source &&
+                !offer.name.endsWith(" · " + offer.source.major) && (
+                  <small>{offer.source.major}</small>
+                )}
               <div className="price">
                 <small>Year {year} after aid</small>
                 <strong>{money(costs[i][year - 1].annual)}</strong>
@@ -475,6 +479,53 @@ function Comparison({
           </div>
         </details>
       )}
+      {!custom &&
+        offers.every((v) => v.source?.plan && (!v.aid || v.years === 4)) && (
+          <details className="fold">
+            <summary>Estimated payments after graduation</summary>
+            <div className="grid">
+              {offers.map((v) => {
+                const p = v.source!.plan!;
+                return (
+                  <div key={v.name}>
+                    <h3>{v.name}</h3>
+                    <strong>
+                      {p.kind === "no-loans"
+                        ? "No loans needed"
+                        : p.kind === "no-plan"
+                          ? "Funding shortfall"
+                          : p.monthly != null
+                            ? usd(p.monthly) + " / month to start"
+                            : "Payment unavailable"}
+                    </strong>
+                    {p.kind === "plan" && (
+                      <p>
+                        {p.months ? p.months + " months · " : ""}
+                        {p.repaid != null && usd(p.repaid) + " total repayment"}
+                      </p>
+                    )}
+                    {p.kind === "no-plan" && (
+                      <p>
+                        {p.gap?.total != null
+                          ? usd(p.gap.total) + " uncovered"
+                          : p.gap?.gap != null
+                            ? usd(p.gap.gap) + " more needed each month"
+                            : "See loan options"}
+                      </p>
+                    )}
+                    {v.source?.program && (
+                      <small>{salary(v.source.program)}</small>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="fine">
+              GradBuddy assumes aid renews and no contributions from family or
+              work. Similar monthly payments can last different lengths of time.
+            </p>
+          </details>
+        )}
       <details className="fold">
         <summary>Full cost breakdown</summary>
         <table aria-label="Four-year cost breakdown">

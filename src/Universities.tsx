@@ -223,23 +223,27 @@ function Programs({
   select: (v: Major | null) => void;
 }) {
   const [items, set] = useState<Major[]>([]);
+  const [housing, setHousing] = useState<string[]>([]);
   const [error, warn] = useState(false);
   const [retry, again] = useState(0);
   useEffect(() => {
     if (!school) return;
     let alive = true;
-    request("?programs=1&college=" + school.id)
-      .then((list: Major[]) => {
-        if (!alive) return;
-        if (!list.length) throw Error();
-        const rank = (m: Major) =>
-          m.offering === "reported" ? 0 : m.offering === "modeled" ? 1 : 2;
-        set(
-          list.sort(
-            (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name),
-          ),
-        );
-      })
+    request("?details=1&college=" + school.id)
+      .then(
+        ({ majors: list, housing }: { majors: Major[]; housing: string[] }) => {
+          if (!alive) return;
+          if (!list.length) throw Error();
+          setHousing(housing);
+          const rank = (m: Major) =>
+            m.offering === "reported" ? 0 : m.offering === "modeled" ? 1 : 2;
+          set(
+            list.sort(
+              (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name),
+            ),
+          );
+        },
+      )
       .catch(() => {
         if (alive) warn(true);
       });
@@ -268,6 +272,26 @@ function Programs({
         select={select}
         disabled={!items.length}
       />
+      {housing.length > 0 && (
+        <details className="housing">
+          <summary>Living arrangements</summary>
+          <label>
+            Housing at {school?.name}
+            <select name={"housing" + index} defaultValue="">
+              <option value="">School default</option>
+              {housing.map((value) => (
+                <option key={value} value={value}>
+                  {value === "on_campus"
+                    ? "On campus"
+                    : value === "off_campus_with_family"
+                      ? "With family"
+                      : "Off campus, away from family"}
+                </option>
+              ))}
+            </select>
+          </label>
+        </details>
+      )}
       {error && (
         <button
           className="link"
@@ -294,7 +318,7 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
   const [failed, fail] = useState(false);
   const [loading, busy] = useState(false);
   const [retry, again] = useState(0);
-  const duplicate = pair[0].school && pair[0].school.id === pair[1].school?.id;
+  const sameSchool = pair[0].school && pair[0].school.id === pair[1].school?.id;
   function update(i: number, v: Choice) {
     pick((old) => old.map((prev, j) => (i === j ? v : prev)));
     warn("");
@@ -320,21 +344,30 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
       className="finder"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (duplicate) return;
+
         const fd = new FormData(e.currentTarget);
         const profile = {
           state: String(fd.get("state")),
           family_income: Number(fd.get("income")),
         };
+        if (
+          sameSchool &&
+          pair[0].program?.name === pair[1].program?.name &&
+          fd.get("housing0") === fd.get("housing1")
+        )
+          return warn(
+            "Choose a different major or living arrangement to compare.",
+          );
         warn("");
         busy(true);
         try {
           const next = await Promise.all(
-            pair.map(async ({ school, program }) => {
+            pair.map(async ({ school, program }, index) => {
               if (!school || !program)
                 throw Error("Select a university and major on each side.");
               const price = await request("?estimate=1", {
                 college: school.id,
+                housing: fd.get("housing" + index) || undefined,
                 major: program.name,
                 ...profile,
               });
@@ -347,6 +380,25 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
               });
             }),
           );
+          if (sameSchool) {
+            const [a, b] = next.map((v) => v.source!);
+            if (a.housing === b.housing && a.major === b.major)
+              return warn(
+                "These choices use the same housing estimate. Try another option.",
+              );
+            for (const offer of next) {
+              const source = offer.source!;
+              const label =
+                a.housing === b.housing
+                  ? source.major
+                  : source.housing === "on_campus"
+                    ? "On campus"
+                    : source.housing === "off_campus_with_family"
+                      ? "With family"
+                      : "Off campus";
+              offer.name = source.name + " · " + label;
+            }
+          }
           save(next);
         } catch (err) {
           warn(
@@ -417,9 +469,9 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
             </button>
           </p>
         )}
-        {duplicate && (
-          <p role="alert">
-            Choose a different university for the second school.
+        {sameSchool && (
+          <p className="fine">
+            Compare majors or living arrangements at this university.
           </p>
         )}
         <div className="student">
@@ -448,18 +500,15 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
               placeholder="e.g. 75000"
             />
           </label>
-          <button
-            className="primary"
-            disabled={pair.some((v) => !v.program) || !!duplicate}
-          >
+          <button className="primary" disabled={pair.some((v) => !v.program)}>
             {loading ? "Getting estimates…" : "Compare universities"}{" "}
             <ArrowRight />
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
         <p className="fine">
-          Comparing sends these details to GradBuddy. Estimates use each
-          school's default housing. Aid is not guaranteed.
+          GradBuddy estimates costs and aid from your selections. Aid is not
+          guaranteed.
         </p>
       </fieldset>
     </form>

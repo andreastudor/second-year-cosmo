@@ -18,6 +18,7 @@ export type Price = {
   other: number;
   grant: number;
   housing: string;
+  plan?: import("./Finance").Result;
 };
 export type Profile = { state: string; family_income: number; major: string };
 export type Offer = {
