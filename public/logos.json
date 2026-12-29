@@ -137,12 +137,21 @@
  "113616": {
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.drbu.edu&size=128"
  },
+ "114354": {
+  "url": "/marks/114354.png",
+  "source": "https://alumni.asu.edu/chapters/fashion-institute-design-merchandising-fidm"
+ },
  "114433": {
   "url": "https://www.frc.edu/themes/Morgan/images/frc-logo.svg"
  },
  "114831": {
   "url": "https://www.fhda.edu/favicon.ico",
   "small": true
+ },
+ "115010": {
+  "url": "/marks/115010.svg",
+  "source": "https://www.glendalecareer.com/locations/glendale-campus/",
+  "dark": true
  },
  "115409": {
   "url": "https://www.hmc.edu/wp-content/themes/mudd-2021/favicons/apple-touch-icon.png"
@@ -244,6 +253,10 @@
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.scccd.edu&size=128",
   "small": true
  },
+ "123952": {
+  "url": "/marks/123952.jpg",
+  "source": "https://storage.googleapis.com/sci-arc/downloads/2026-Annual-Security-Report.pdf"
+ },
  "124292": {
   "url": "https://www.thomasaquinas.edu/themes/custom/tac/images/TAC-Logo-Black.png"
  },
@@ -343,6 +356,10 @@
  },
  "133872": {
   "url": "https://www.ahu.edu/themes/custom/ahu/logo.svg"
+ },
+ "133960": {
+  "url": "/marks/133960.png",
+  "source": "https://cfk.edu2.com/product/990/pharmacy-technician"
  },
  "134495": {
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.hccfl.edu&size=128"
@@ -504,6 +521,10 @@
  "149514": {
   "url": "https://www.tiu.edu/wp-content/uploads/2024/05/cropped-TIUFinalBlueWhiteFavicon-1-180x180.png"
  },
+ "149587": {
+  "url": "/marks/149587.jpg",
+  "source": "https://ece.illinois.edu/news/4101"
+ },
  "150145": {
   "url": "https://betheluniversity.edu/wp-content/uploads/2026/09/Bethel-University-Indiana-Logo.png"
  },
@@ -537,6 +558,10 @@
   "url": "https://www.trine.edu/_resources/favicons/apple-icon-76x76.png",
   "small": true
  },
+ "152637": {
+  "url": "/marks/152637.jpg",
+  "source": "https://www.vinu.edu/external-relations/index.html"
+ },
  "152798": {
   "url": "https://www.allencollege.edu/filesimages/icons/allen-seal.png",
   "dark": true
@@ -563,6 +588,10 @@
  "153977": {
   "url": "https://www.mchs.edu/favicon.ico",
   "small": true
+ },
+ "154022": {
+  "url": "/marks/154022.png",
+  "source": "https://commons.wikimedia.org/wiki/File%3AAshford_University_Full_Color_Logo.png"
  },
  "154101": {
   "url": "https://www.nwciowa.edu/favicon.ico"
@@ -605,6 +634,10 @@
   "url": "https://www.sterling.edu/favicon.ico",
   "small": true
  },
+ "156125": {
+  "url": "/marks/156125.svg",
+  "source": "https://commons.wikimedia.org/wiki/File:Wichita_State_University_logo.svg"
+ },
  "156356": {
   "url": "https://www.brescia.edu/favicon.ico",
   "small": true
@@ -645,6 +678,10 @@
  },
  "161226": {
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.umf.maine.edu&size=128"
+ },
+ "161235": {
+  "url": "/marks/161235.svg",
+  "source": "https://www.umfk.edu/"
  },
  "161280": {
   "url": "https://www.maine.edu/wp-content/themes/ums/assets/img/ums-logo-header.png"
@@ -854,6 +891,10 @@
  "182519": {
   "url": "https://nshe.nevada.edu/wp-content/themes/nshe-2022/dist/images/logos/nshe_logo_initials_color_e9568516.svg"
  },
+ "182564": {
+  "url": "/marks/182564.png",
+  "source": "https://wnc.edu/marketing/index.php"
+ },
  "183327": {
   "url": "https://www.usnh.edu/themes/custom/usnh/images/logo.svg"
  },
@@ -863,6 +904,10 @@
  },
  "183789": {
   "url": "https://berkeleycollege.edu/images/stronger-students-infographic--thumbnail-notification--15867.jpg"
+ },
+ "183804": {
+  "url": "/marks/183804.gif",
+  "source": "https://www.bmg.edu/"
  },
  "183910": {
   "url": "https://www.caldwell.edu/favicon.ico",
@@ -916,6 +961,10 @@
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.canisius.edu&size=128",
   "small": true
  },
+ "189857": {
+  "url": "/marks/189857.png",
+  "source": "https://www.centralyeshiva.org/"
+ },
  "190035": {
   "url": "https://www2.cuny.edu/favicon.ico",
   "small": true
@@ -946,6 +995,14 @@
  },
  "192624": {
   "url": "https://mhrc.edu/wp-content/uploads/2018/06/cropped-Machzikei-Hadath-letterhead-top-1-180x180.jpg"
+ },
+ "193052": {
+  "url": "/marks/193052.png",
+  "source": "https://www.torahvodaath.org/dinner/"
+ },
+ "193247": {
+  "url": "/marks/193247.jpg",
+  "source": "https://mirreryeshiva.org/"
  },
  "193292": {
   "url": "https://www.molloy.edu/favicon.png",
@@ -1060,6 +1117,11 @@
  },
  "199111": {
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://new.unca.edu&size=128"
+ },
+ "199175": {
+  "url": "/marks/199175.svg",
+  "source": "https://www.northcarolina.edu/",
+  "dark": true
  },
  "199184": {
   "url": "https://www.uncsa.edu/favicon.ico",
@@ -1184,6 +1246,10 @@
   "url": "https://miamioh.edu/_hannonhill/_files/svgs/logos/miami-university-regionals-logo.svg",
   "dark": true
  },
+ "204176": {
+  "url": "/marks/204176.jpg",
+  "source": "https://collaboration.acemapp.org/e-content/mount-carmel-college-of-nursing-graduate"
+ },
  "204671": {
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://lima.osu.edu&size=128"
  },
@@ -1197,6 +1263,10 @@
  "204866": {
   "url": "https://www.ohio.edu/favicon.ico",
   "small": true
+ },
+ "205124": {
+  "url": "/marks/205124.png",
+  "source": "https://telshememorial.com/"
  },
  "205470": {
   "url": "https://www.sinclair.edu/favicon.ico",
@@ -1270,6 +1340,10 @@
  "212197": {
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.etown.edu&size=128",
   "small": true
+ },
+ "212601": {
+  "url": "/marks/212601.jpg",
+  "source": "https://www.commonapp.org/explore/gannon-university/"
  },
  "212832": {
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.gmercyu.edu&size=128"
@@ -1654,7 +1728,8 @@
   "url": "https://metro.inter.edu/wp-content/uploads/2015/02/Metro-Logo.png"
  },
  "242671": {
-  "url": "https://www.inter.edu/wp-content/uploads/2023/10/LOGO_JIP-300x296-1.png"
+  "url": "/marks/242671.png",
+  "source": "https://www.inter.edu/"
  },
  "242699": {
   "url": "https://guayama.inter.edu/wp-content/uploads/2015/02/guayama-inter-logo-1.png"
@@ -1934,6 +2009,11 @@
   "url": "https://dewey.edu/wp-content/uploads/2015/06/inventsize-logo-deweyuniversity-2024.png",
   "dark": true
  },
+ "434937": {
+  "url": "/marks/434937.png",
+  "source": "https://www.yeshiva.edu/our-programs/yeshiva-gedolah/yeshiva-college-of-the-nations-capital",
+  "dark": true
+ },
  "436614": {
   "url": "https://ibcs.edu/images/logos/ibcs-header-logo.svg"
  },
@@ -2170,6 +2250,10 @@
  },
  "451750": {
   "url": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.bryantstratton.edu&size=128"
+ },
+ "451866": {
+  "url": "/marks/497000.png",
+  "source": "https://www.parchment.com/u/registration/46064458/Remington-College-All-Campuses"
  },
  "452373": {
   "url": "https://www.ata.edu/wp-content/themes/ATA2021/assets/ata_college.svg"
@@ -2558,6 +2642,10 @@
   "url": "https://www.northwestu.edu/assets/svgs/nu-logo-reversed.svg",
   "dark": true
  },
+ "487746": {
+  "url": "/marks/487746.png",
+  "source": "https://zichronaryeh.org/"
+ },
  "487861": {
   "url": "https://felbrycollege.edu/favicon.ico",
   "small": true
@@ -2601,6 +2689,10 @@
   "url": "https://www.aeu.edu/favicon.ico",
   "small": true
  },
+ "490124": {
+  "url": "/marks/490124.png",
+  "source": "https://bppe.ca.gov/webapplications/annualReports/2023/document/46af50f7-bc24-490e-b44d-b36e0791cce4"
+ },
  "490133": {
   "url": "https://westcliff.edu/wp-content/uploads/2019/10/logo-westcliff.png",
   "dark": true
@@ -2621,6 +2713,11 @@
  "490328": {
   "url": "https://www.mechonlhoyroa.com/favicon.ico",
   "small": true
+ },
+ "490504": {
+  "url": "/marks/490504.svg",
+  "source": "https://www.ohrnaftoli.org/",
+  "dark": true
  },
  "490805": {
   "url": "https://www.pnw.edu/wp-content/uploads/2026/07/cropped-26_PNW-Favicon_512x512-180x180.jpg"
@@ -2786,6 +2883,10 @@
  "496973": {
   "url": "https://www.herzing.edu/themes/hu/assets/img/navbar-logo.png"
  },
+ "497000": {
+  "url": "/marks/497000.png",
+  "source": "https://www.parchment.com/u/registration/46064458/Remington-College-All-Campuses"
+ },
  "497116": {
   "url": "https://galencollege.edu/wp-content/uploads/2023/11/logo.svg",
   "dark": true
@@ -2842,6 +2943,10 @@
   "url": "https://static.wixstatic.com/media/e7ae94_233fdc1aa2e0496299d27d0063dc7fee~mv2.png/v1/crop/x_0,y_1669,w_15360,h_5498/fill/w_170,h_61,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Justice%20University.png",
   "dark": true
  },
+ "498809": {
+  "url": "/marks/498809.webp",
+  "source": "https://yokny.org/"
+ },
  "498924": {
   "url": "https://urbeuniversity.edu/static_assets/urbe-logo.svg"
  },
@@ -2882,6 +2987,10 @@
  },
  "499875": {
   "url": "https://myy.edu/wp-content/uploads/elementor/thumbs/MYY-logo-p5yd8symegf1hie4t3ejxg70uc3k5ofoeo8xxtdwgq.png"
+ },
+ "500041": {
+  "url": "/marks/500041.jpg",
+  "source": "https://kennedy.edu.pl/"
  },
  "500175": {
   "url": "https://casalomacollege.edu/wp-content/uploads/2023/07/CLC-logoRectgle_Full300ppi_210x128.png"

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { salary, searchMatches } from "./Universities";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { parentCampuses } from "./parentCampuses";
 
 test("exact abbreviations beat name prefixes and city search ignores accents", () => {
@@ -96,7 +96,7 @@ test("photos have unique paths, credits and license links for attribution", () =
   );
 });
 test("the school logo directory is independent of campus photos", () => {
-  const logos: Record<string, { url: string }> = JSON.parse(
+  const logos: Record<string, { url: string; source?: string }> = JSON.parse(
     readFileSync("public/logos.json", "utf8"),
   );
   const commons = JSON.parse(readFileSync("public/campuses.json", "utf8"));
@@ -105,7 +105,31 @@ test("the school logo directory is independent of campus photos", () => {
   for (const [id, logo] of Object.entries(logos)) {
     expect(id).toMatch(/^\d+$/);
     expect(official[id] ?? commons[id] ?? parentCampuses[id]).toBeUndefined();
-    expect(new URL(logo.url).protocol).toBe("https:");
+    if (logo.url.startsWith("/marks/")) {
+      expect(logo.url).toMatch(/^\/marks\/\d+\.(png|svg|jpg|gif|webp)$/);
+      expect(readFileSync("public" + logo.url).length).toBeGreaterThan(0);
+      expect(logo.source).toMatch(/^https:\/\//);
+    } else {
+      expect(new URL(logo.url).protocol).toBe("https:");
+    }
     expect(logo.url).not.toMatch(overhead);
   }
+  const ids = new Set([
+    ...Object.keys(official),
+    ...Object.keys(commons),
+    ...Object.keys(parentCampuses),
+    ...Object.keys(logos),
+  ]);
+  for (const file of readdirSync("src/maps").filter((f) =>
+    f.endsWith(".svg"),
+  )) {
+    const id = file.slice(0, -4);
+    expect(id).toMatch(/^\d+$/);
+    expect(ids.has(id)).toBe(false);
+    const map = readFileSync("src/maps/" + file, "utf8");
+    expect(map).toContain("<path");
+    expect(map).not.toMatch(/<script|href=|<image|NaN/);
+    ids.add(id);
+  }
+  expect(ids.size).toBeGreaterThanOrEqual(2524);
 });

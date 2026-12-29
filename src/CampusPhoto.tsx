@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Camera } from "lucide-react";
+import { Camera, MapPin } from "lucide-react";
 import type { School } from "./cost";
+import { locationName } from "./states";
 import { parentCampuses } from "./parentCampuses";
 type Commons = {
   path: string;
@@ -27,6 +28,33 @@ function directory<T>(path: string) {
 const official = directory<Official>("/official.json");
 const commons = directory<Commons>("/campuses.json");
 const logos = directory<Logo>("/logos.json");
+// TIGERweb streets centered on each school's IPEDS coordinates.
+const maps = import.meta.glob<string>("./maps/*.svg", {
+  eager: true,
+  query: "?url&no-inline",
+  import: "default",
+});
+
+function CampusLocation({ school }: { school: School }) {
+  const map = maps[`./maps/${school.id}.svg`];
+  return (
+    <a
+      className="landscape campus-location"
+      style={map ? { backgroundImage: `url("${map}")` } : undefined}
+      href={
+        "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent(school.name + ", " + school.location)
+      }
+      target="_blank"
+      rel="noreferrer"
+      aria-label={"Find " + school.name + " on Google Maps"}
+    >
+      <MapPin aria-hidden="true" />
+      <span>{locationName(school.location)} · View map</span>
+    </a>
+  );
+}
+
 function SchoolMark({ school }: { school: School }) {
   const [logo, setLogo] = useState<Logo | null>();
   useEffect(() => {
@@ -38,9 +66,10 @@ function SchoolMark({ school }: { school: School }) {
       active = false;
     };
   }, [school.id]);
+  if (logo === null) return <CampusLocation school={school} />;
   return (
     <div className={"landscape school-mark" + (logo?.dark ? " reverse" : "")}>
-      {logo ? (
+      {logo && (
         <img
           className={logo.small ? "small-mark" : ""}
           src={logo.url}
@@ -48,8 +77,6 @@ function SchoolMark({ school }: { school: School }) {
           referrerPolicy="no-referrer"
           onError={() => setLogo(null)}
         />
-      ) : (
-        <span>{school.name}</span>
       )}
     </div>
   );

@@ -1056,13 +1056,43 @@ label,
   width: min(22%, 64px);
   height: min(64%, 64px);
 }
-.school-mark span {
-  font-family: "Source Serif 4 Variable", serif;
-  font-size: clamp(12px, 5cqw, 26px);
-  line-height: 1.08;
-  width: 88%;
+.landscape.campus-location {
+  display: block;
+  background: #dce7df center / cover no-repeat;
+  container-type: inline-size;
+  text-align: center;
+  color: var(--pine);
+}
+.campus-location svg.lucide {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  transform: translateX(-50%);
+  width: clamp(20px, 12cqw, 40px);
+  height: auto;
+  fill: white;
+  stroke-width: 2.5;
+}
+.campus-location span {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96%;
+  border-radius: 6px;
+  padding: 1.6cqw 3cqw;
+  background: white;
+  box-shadow: 0 1px 5px #192e2626;
+  font-size: clamp(11px, 4cqw, 14px);
+  line-height: 1.15;
+  font-weight: 600;
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+.campus-location:hover span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .housing {
   margin-top: 10px;

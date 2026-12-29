@@ -641,6 +641,12 @@
   "width": 2048,
   "height": 1365
  },
+ "197735": {
+  "url": "https://yeshivathviznitz.org/img/hero.webp",
+  "source": "https://yeshivathviznitz.org/",
+  "width": 1800,
+  "height": 699
+ },
  "200013": {
   "url": "https://www.rasmussen.edu/images/rasmussenlibraries/open-graph/locations/rasu-nd-fargo-campus-og56d096b5-155b-4383-9dbe-f8eba8579d4f.jpg",
   "source": "https://www.rasmussen.edu/locations/north-dakota/fargo/",
@@ -974,6 +980,12 @@
  "242617": {
   "url": "https://sg.inter.edu/wp-content/uploads/2018/06/CIT.jpg",
   "source": "https://sg.inter.edu/",
+  "width": 1600,
+  "height": 1066
+ },
+ "242680": {
+  "url": "https://www.inter.edu/wp-content/uploads/2015/02/inter-recinto-fajardo.jpg",
+  "source": "https://www.inter.edu/",
   "width": 1600,
   "height": 1066
  },

@@ -46,15 +46,17 @@ Open the URL Vite prints. The same API handler runs in Vite development, Vite pr
 - A supported US home state or territory is required for financing. Students outside those jurisdictions can still use the local comparison and international check. Documentation amounts and acceptable funds differ by school.
 - Offers live in browser memory. Reloading resets the app. College and major lists use public lookups. Updating university estimates sends college IDs, major, housing choice, state and income to GradBuddy through the server. Requesting a loan comparison also sends costs, contribution amounts, the aid scenario and any optional loan inputs. The app does not save profiles or log submitted values. Treat returned plan links as private.
 
-## Campus photography
+## Campus photos, logos and maps
 
-The 2,524 bachelor's entries include 213 photos linked directly from school websites and 1,360 credited Wikimedia Commons photos. Eight online programs use a labeled photo of an associated campus. Of the other 943 entries, 883 use school logos or website icons. The remaining 60 show the school name.
+The 2,524 bachelor's entries include 215 photos linked directly from school websites and 1,360 credited Wikimedia Commons photos. Eight online programs use a labeled photo of an associated campus. Another 909 entries use school logos or website icons. The 32 schools without a verified photo or mark have street maps.
 
 - **Photo source** opens the official school page where the image appeared. `public/official.json` records the source page, image URL and original dimensions by IPEDS ID. These images are at least 1,200 × 600 pixels. They remain on the schools' servers or their image providers. Links can change and this project's license does not cover those images.
 - **Credit** shows the author, license and link for a Commons image. `public/campuses.json` lists the matches from IPEDS identifiers, Wikidata, Wikipedia and Commons. Their original dimensions are at least 1,200 × 650 pixels.
 - Online campus labels are in `src/parentCampuses.ts`. For example, [ACU](https://acu.edu/about/our-campus/) shows its Abilene campus for the online program.
 
-Photos are cropped to fit. Logos in `public/logos.json` are displayed in full and may represent a parent university or system. The browser requests the selected image without a referrer from the image host, including school sites, Wikimedia, Google and DuckDuckGo icon services. Requests exclude financial and major data. Marks belong to their respective owners. If no image loads, the school name is displayed.
+Photos are cropped to fit. Logos in `public/logos.json` are displayed in full and may represent a parent university or system. Locally served marks in `public/marks` have a source link in that directory's JSON record. Marks belong to their respective owners and are excluded from the project license. The browser requests external images without a referrer from hosts including school sites, Wikimedia, Google and DuckDuckGo icon services. Requests exclude financial and major data.
+
+The local maps in `src/maps` show approximate school locations from [IPEDS HD2024](https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx?gotoReportId=7&year=2024) with [U.S. Census Bureau TIGERweb streets](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Transportation/MapServer/). Each map is centered on the reported coordinates, which may differ from the main entrance. The location link also appears if an image fails. Only clicking the link opens Google Maps with the school's name and location.
 
 The home page uses [University of Washington Quad, Spring 2007](https://commons.wikimedia.org/wiki/File:University_of_Washington_Quad%2C_Spring_2007.jpg) by Punctured Bicycle, public domain.
 
