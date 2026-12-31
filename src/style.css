@@ -1,6 +1,7 @@
 /* Shared foundation */
 :root {
-  font-family: "Public Sans Variable", sans-serif;
+  font-family: "Public Sans Variable", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
   --display: "Source Serif 4 Variable", Georgia, serif;
   --ink: #142f28;
   --text: #50635c;
@@ -592,6 +593,38 @@ dialog::backdrop {
   margin: 12px 0 18px;
   gap: 12px 20px;
 }
+.editor-tabs {
+  display: none;
+}
+.editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-top: 8px;
+}
+.status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--light);
+  color: var(--pine);
+  border: 1px solid color-mix(in srgb, var(--pine) 18%, transparent);
+  font-size: 14px;
+  font-weight: 550;
+  margin-bottom: 16px;
+}
+.status-banner .link {
+  min-height: 36px;
+  padding-inline: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media (max-width: 1060px) {
   nav {
     gap: 20px;
@@ -634,10 +667,11 @@ dialog::backdrop {
   }
   nav a {
     flex-direction: column;
-    justify-content: center;
-    gap: 3px;
+    justify-content: flex-start;
+    padding: 10px 2px 8px;
+    gap: 4px;
     font-size: 12px;
-    min-height: 60px;
+    min-height: 62px;
     white-space: normal;
     text-align: center;
     line-height: 1.15;
@@ -688,8 +722,51 @@ dialog::backdrop {
     padding: 20px 16px;
   }
   .close {
-    top: 12px;
+    top: 10px;
     right: 6px;
+  }
+  .editor-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    background: #e6ece8;
+    border-radius: 12px;
+    margin: 16px 0 4px;
+  }
+  .editor-tabs button {
+    min-height: 44px;
+    border-radius: 9px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--ink);
+  }
+  .editor-tabs button[aria-pressed="true"] {
+    background: var(--paper);
+    color: var(--pine);
+    box-shadow: 0 1px 3px #142f2818;
+  }
+  .offer-set.mobile-hidden {
+    display: none;
+  }
+  .editor-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 14px -8px #142f2820;
+    margin: 12px -16px -20px;
+    padding: 12px 16px 20px;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .editor-footer .link {
+    justify-content: center;
+    min-height: 44px;
   }
 }
 @media (max-width: 390px) {
@@ -701,10 +778,23 @@ dialog::backdrop {
   }
   .dark {
     font-size: 12px;
-    padding-inline: 8px;
+    padding-inline: 10px;
   }
   nav a {
-    min-height: 70px;
+    min-height: 62px;
     font-size: 11.5px;
+    padding-inline: 1px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .bar {
+    min-height: 56px;
+    padding-top: 6px;
+  }
+  nav a {
+    min-height: 44px;
+  }
+  .workspace {
+    margin-top: 16px;
   }
 }

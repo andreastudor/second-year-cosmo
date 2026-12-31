@@ -12,18 +12,58 @@
   isolation: isolate;
 }
 .mast-copy {
-  width: 53%;
-  padding: 44px 0 64px 4%;
-  pointer-events: none;
+  width: 56%;
+  padding: 40px 0 60px 4%;
+  position: relative;
+  z-index: 1;
 }
 .mast h1 {
-  font-size: clamp(34px, 3.8vw, 52px);
+  font-size: clamp(32px, 3.8vw, 50px);
 }
 .mast p {
-  max-width: 45ch;
-  margin-top: 16px;
+  max-width: 46ch;
+  margin-top: 14px;
   font-size: 17px;
   color: #ebf6f1;
+}
+.sample-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 20px;
+}
+.sample-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--forest);
+  font-size: 14px;
+  font-weight: 660;
+}
+.sample-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #e4f3ec;
+  font-size: 14px;
+  font-weight: 560;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sample-btn:hover {
+    background: var(--light);
+  }
+  .sample-link:hover {
+    color: white;
+  }
 }
 .quad {
   position: absolute;
@@ -356,7 +396,39 @@
   gap: 10px;
   color: var(--pine);
   font-size: 18px;
-  margin: 20px 0 16px;
+  margin: 18px 0 8px;
+}
+.comparison-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.comparison-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.breakeven-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 0 0 18px;
+}
+.breakeven-bar svg.lucide {
+  color: var(--pine);
+}
+.mobile-layout-toggle {
+  display: none;
 }
 .summary-school {
   background: white;
@@ -369,11 +441,57 @@
   border-radius: 16px 16px 0 0;
 }
 .caption {
-  padding: 20px 24px 8px;
+  padding: 20px 24px 12px;
   container-type: inline-size;
+}
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.diff-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 660;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.diff-badge.wins {
+  background: var(--light);
+  color: var(--pine);
+}
+.diff-badge.loses {
+  background: #fff1e8;
+  color: var(--warn);
+}
+.diff-badge.tie {
+  background: var(--ground);
+  color: var(--text);
+}
+.renewal-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px dashed var(--control);
+  color: var(--text);
+}
+.renewal-tag.confirmed {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--pine) 35%, transparent);
+  background: var(--light);
+  color: var(--pine);
 }
 .caption h2 {
   font-size: 19px;
+  overflow-wrap: anywhere;
 }
 .caption > small {
   margin-top: 6px;
@@ -481,9 +599,11 @@
   }
   .caption {
     grid-row: span 5;
+    align-items: start;
   }
   .caption .link {
     justify-self: start;
+    align-self: end;
   }
   .summary-school:not(:has(.landscape)) .caption {
     grid-row: 2/7;
@@ -510,15 +630,23 @@
   }
   .mast-copy {
     width: 100%;
-    padding: 24px 20px 32px;
+    padding: 24px 20px 30px;
   }
   .mast h1 {
-    font-size: clamp(25px, 6.6vw, 32px);
+    font-size: clamp(24px, 6.4vw, 31px);
   }
   .mast p {
-    font-size: 14px;
+    font-size: 15px;
     margin-top: 10px;
-    max-width: 30ch;
+    max-width: 34ch;
+  }
+  .sample-strip {
+    margin-top: 16px;
+    gap: 6px 12px;
+  }
+  .sample-btn {
+    width: 100%;
+    font-size: 14px;
   }
   .quad {
     left: 30%;
@@ -563,42 +691,84 @@
   .privacy summary {
     justify-content: start;
   }
+  .mobile-layout-toggle {
+    display: inline-flex;
+    align-items: center;
+    background: #e6ece8;
+    padding: 3px;
+    border-radius: 10px;
+    margin: 0 0 12px;
+  }
+  .mobile-layout-toggle button {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 13px;
+    border-radius: 8px;
+    color: var(--ink);
+  }
+  .mobile-layout-toggle button[aria-pressed="true"] {
+    background: var(--paper);
+    color: var(--pine);
+    box-shadow: 0 1px 3px #142f2818;
+  }
   .campus-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .campus-pair.side-by-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .caption {
-    padding: 12px 10px 6px;
+    padding: 16px 16px 10px;
   }
   .caption h2 {
-    font-size: 15px;
-    align-items: start;
-    gap: 4px;
+    font-size: 17px;
+    align-items: flex-start;
+    gap: 8px;
     text-wrap: wrap;
   }
-  .caption .school-index {
+  .campus-pair.side-by-side .caption {
+    padding: 12px 10px 8px;
+  }
+  .campus-pair.side-by-side .card-top {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .campus-pair.side-by-side .caption h2 {
+    font-size: 14px;
+  }
+  .campus-pair.side-by-side .school-index {
     display: none;
   }
+  .campus-pair.side-by-side .annual b {
+    width: 100%;
+  }
   .caption .link {
-    font-size: 13px;
-    gap: 2px;
+    font-size: 14px;
+    gap: 4px;
+    min-height: 44px;
   }
   .price strong {
-    font-size: clamp(16px, 13cqw, 25px);
+    font-size: clamp(22px, 7.5cqw, 28px);
+  }
+  .campus-pair.side-by-side .price strong {
+    font-size: clamp(16px, 12cqw, 22px);
   }
   .summary-school .landscape {
-    aspect-ratio: 1.55;
+    aspect-ratio: 1.9;
+  }
+  .campus-pair.side-by-side .summary-school .landscape {
+    aspect-ratio: 1.5;
   }
   .credit-btn {
-    right: 4px;
-    bottom: 4px;
+    right: 6px;
+    bottom: 6px;
     font-size: 11px;
-    padding: 4px;
+    padding: 6px 8px;
   }
   .annual {
-    font-size: 13px;
-  }
-  .annual b {
-    width: 100%;
+    font-size: 14px;
   }
   .verdict {
     font-size: 16px;
@@ -606,15 +776,59 @@
   .year-picker button {
     font-size: 14px;
   }
-  .comparison table {
-    table-layout: fixed;
-    font-size: 12px;
+}
+.cell-label {
+  display: none;
+}
+@media (max-width: 560px) {
+  .comparison table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
   }
-  .comparison th:first-child {
-    width: 22%;
+  .comparison table,
+  .comparison tbody,
+  .comparison tr {
+    display: block;
+    width: 100%;
   }
-  .totals,
-  .totals th {
+  .comparison tbody tr {
+    border-top: 1px solid var(--line);
+    padding: 12px 10px;
+    border-radius: 8px;
+  }
+  .comparison tbody tr.current-year {
+    background: var(--light);
+  }
+  .comparison tbody :is(th, td) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    padding: 4px 0;
+    width: 100%;
+    font-size: 14px;
+  }
+  .comparison tbody th {
+    font-size: 15px;
+    padding-bottom: 6px;
+  }
+  .comparison tbody td .cell-label {
+    display: inline;
+    color: var(--text);
     font-size: 13px;
+    overflow-wrap: anywhere;
+    max-width: 60%;
+  }
+  .comparison tbody td .cell-value {
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .comparison tbody tr.totals .cell-value {
+    font-weight: 700;
+    color: var(--pine);
   }
 }

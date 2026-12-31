@@ -3,10 +3,10 @@
   :root {
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   }
-  :is(.primary, .dark, .answer, .year-picker button):enabled:not(:focus-visible) {
+  :is(.primary, .dark, .answer, .year-picker button, .sample-btn, .mobile-layout-toggle button, .editor-tabs button):enabled:not(:focus-visible) {
     transition: transform 160ms var(--ease-out);
   }
-  :is(.primary, .dark, .answer, .year-picker button):enabled:not(:focus-visible):active {
+  :is(.primary, .dark, .answer, .year-picker button, .sample-btn, .mobile-layout-toggle button, .editor-tabs button):enabled:not(:focus-visible):active {
     transform: scale(0.98);
     transition-duration: 100ms;
   }

@@ -20,16 +20,16 @@ Transform Second Year into a polished, modern, intuitive, and engaging student a
 - No commit or deployment has been made.
 
 ## Completed Work
-1. **Recovered repository state:** Inspected git history (latest commit `91b1e72`), uncommitted diff across 5 modified and 4 untracked files, API handler (`api/gradbuddy.ts`), cost logic (`src/cost.ts`), and `README.md`.
-2. **Ran baseline checks:** 23/23 Vitest tests passing, `tsc --noEmit && vite build` clean.
-3. **Browser visual QA (desktop `1280×800` & mobile `390×844`):** Inspected all 4 routes (`Compare`, `Funding planner`, `International check`, `Aid challenge`), the `Enter my offers` modal, the comparison view (Offer A `$16,000 / $4,000 once` vs Offer B `$17,000 / $3,000 × 4`), `Adjust scholarship renewal`, `Full cost breakdown`, and `Loan options` modal.
-4. **Targeted fixes applied & re-verified:**
-   - **CSS import order (`src/main.tsx` + `src/tools.css`):** Moved `style.css`, `worksheet.css`, and `motion.css` ahead of `Tools` and `Finance` imports and increased selector specificity on `.plan-inputs .money-field input { padding-left: 32px; }`. Eliminated the `$` / `0` placeholder overlap on `Funding planner`.
-   - **Consistent single-line `<select>` controls (`src/style.css` + `src/worksheet.css`):** Added `-webkit-appearance: none; appearance: none; display: block; height: 48px;` with a custom inline SVG chevron (`background-position: right 14px center`), `padding-right: 40px`, `select::picker-icon { display: none; }`, and disabled colors. Verified `Home state` now aligns cleanly at `48px` tall on one line matching `Annual family income ($)` and `Compare universities →`.
-   - **`Compare my offers` modal fit (`src/style.css`):** Tightened `.inside`, `.offer-set`, and `.offer-set .grid` spacing so the entire modal including `Compare four years →` fits inside `1280×800` without scrolling.
-   - **Finder CTA polish (`src/worksheet.css`):** Slightly widened CTA grid track (`1fr 1fr 1.15fr`) and added `white-space: nowrap` to `.student .primary` so `Compare universities →` stays on a single line.
-   - **Mobile hero badge (`src/worksheet.css`):** Hidden the orphaned map-pin icon (`display: none`) on mobile `max-width: 700px` where the label text was collapsed.
-   - **Functional & icon polish (`src/main.tsx`):** Passed `close={() => open("")}` to `<Finance />` so the **Back to comparison** button renders after loan results; swapped **Find universities** / **Change schools** icon from `PenLine` to `ArrowLeft`; removed stray whitespace in `.breakdowns` and redundant `Number.isInteger(nums[3])` check in `International`.
+1. **Recovered repository state & initial visual QA:** Preserved Codex's modular CSS refactor, fixed single-line `<select>` alignment, modal fit, and Funding Planner `$ 0` overlap.
+2. **Fixed live GradBuddy API TLS error (`69809f1`):** Updated `dev` and `preview` scripts to run Vite with `node --use-system-ca`; verified `GET /api/gradbuddy` (`2,524` colleges) and live Villanova vs. Case Western Reserve estimates end-to-end.
+3. **Mobile-first audit & refactor (360px–430px, landscape, desktop):**
+   - Created `src/sampleOffers.ts` (`createSampleOffers()`, `SCHOOL_NAME_MAX_LENGTH = 120`) and added a test in `src/cost.test.ts` verifying the `$2k → $4k` flip and immutability.
+   - Rewrote hero copy (*"See when a cheaper offer flips"*) and added 1-tap **`Try sample: $2k → $4k flip`** and **`International I-20 example`** buttons so judges never face a blank screen.
+   - Added top-level **break-even callout bar**, card **difference pills** (`Saves $X` / `+$X more` / `Same cost`), and **`? Unconfirmed` / `✓ Confirmed`** renewal status tags.
+   - Defaulted mobile `.campus-pair` (`≤700px`) to **stacked full-width cards** with a **`Stacked cards` / `Side by side`** toggle (`44px` touch height).
+   - Converted `Full cost breakdown` table (`≤560px`) into clean stacked year cards (`cell-label` + `cell-value`).
+   - Added mobile **`Offer 1` / `Offer 2` segmented tabs** and an opaque **sticky footer** (`Load sample offers` + `Compare four years →`, `44px+` touch targets) inside `Editor`, plus **`Reset sample`** and **`Undo`** status banner feedback.
+   - Aligned all 4 mobile nav tab icons on one consistent top baseline, added compact landscape rules (`max-height: 500px`), added system font fallbacks, and aligned desktop subgrid cards.
 
 ## Files Changed and Their Purpose
 | File | Status | Purpose |
@@ -71,16 +71,12 @@ npm run preview # Preview production build with /api/gradbuddy middleware
 ```
 
 ## Latest Verification Results
-- **Vitest (`npm test`):** PASS — 3 test files, 23 passed (23).
-- **Type check & build (`npm run build`):** PASS — `tsc --noEmit` clean, `vite build` succeeded (`dist/assets/index-BB1SRHxp.css` 33.51 kB, `dist/assets/index-D39Fx5iu.js` 283.48 kB).
-- **Live GradBuddy API (`GET /api/gradbuddy` + `POST /api/gradbuddy?estimate=1`):** PASS — `200 OK` (`2,524` colleges); end-to-end Villanova vs. Case Western Reserve (Economics, PA, `$100,000` income) rendered live estimates (`$141,076` vs. `$114,120`, `$26,956` difference) with campus photos and zero console/network errors.
-- **Browser QA (`http://localhost:5173/`):**
-  - Desktop (`1280×800`) `Home state` `<select>`, `Annual family income ($)`, and `Compare universities →`: **PASS** — all `48px` tall, aligned on one row, single chevron.
-  - `Compare my offers` modal (`1280×800`): **PASS** — full `Compare four years →` button visible without clipping/scrolling.
-  - `Comparison` view (`← Find universities`, `Adjust scholarship renewal`, `Full cost breakdown`): **PASS**.
-  - `Funding planner` (`?demo=budget`): **PASS** — `$ 0` spacing clean with zero overlap.
-  - `International check` (`?demo=minnesota`) & `Aid challenge` (`?demo=challenge`): **PASS**.
-  - Mobile (`390×844`): **PASS** — zero horizontal overflow, orphaned hero pin badge removed.
+- **Vitest (`npm test`):** PASS — 3 test files, 24 passed (24).
+- **Type check & build (`npm run build`):** PASS — `tsc --noEmit` clean, `vite build` succeeded (`dist/assets/index-C_A5HCvP.css` 38.68 kB, `dist/assets/index-CWZBHVfR.js` 287.71 kB).
+- **Mobile & Responsive QA (`http://localhost:5173/`):**
+  - `360×740` & `430×932`: **PASS** — zero overflow, even nav icon baseline, 1-tap sample flip flow, stacked mobile cards with diff badges & `? Unconfirmed` tag, `Side by side` toggle, stacked `Full cost breakdown` year cards, tabbed `Edit my offers` modal with sticky footer, 81-char name wrapping without truncation, `Reset sample` + `Undo`.
+  - `740×360` landscape: **PASS** — zero overflow, compact `99px` header.
+  - `1280×800` desktop: **PASS** — side-by-side comparison cards, break-even bar, full table view.
 
 ## Exact Next Step for the Following Agent
 Test the live `/api/gradbuddy` flow against `https://plan.gradbuddy.io/v1/` (college search → major selection → cost estimate → `Loan options` modal submission → verify **Back to comparison** button appears on results). If the user asks to commit, ship, or add new features from the roadmap above, proceed directly from the clean working tree without discarding Codex's uncommitted CSS refactor.

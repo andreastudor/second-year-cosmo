@@ -20,6 +20,8 @@ import {
   GraduationCap,
   LockKeyhole,
   ChevronRight,
+  RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import "@fontsource-variable/public-sans";
 import "@fontsource-variable/source-serif-4";
@@ -41,6 +43,7 @@ import {
   question,
   type Offer,
 } from "./cost";
+import { createSampleOffers, SCHOOL_NAME_MAX_LENGTH } from "./sampleOffers";
 
 function Modal({
   children,
@@ -116,11 +119,14 @@ function Email({ text }: { text: string }) {
 function Editor({
   initial,
   save,
+  loadSample,
 }: {
   initial?: Offer[];
   save: (o: Offer[]) => void;
+  loadSample: () => void;
 }) {
   const [error, warn] = useState("");
+  const [tab, setTab] = useState(0);
   return (
     <form
       onSubmit={(e) => {
@@ -132,10 +138,14 @@ function Editor({
             const name = val("school" + i),
               cost = cents(val("cost" + i)),
               aid = cents(val("aid" + i));
-            if (!name || !cost || aid > cost)
+            if (!name || !cost || aid > cost) {
+              setTab(i);
               throw Error(
-                "Enter a school name and a positive cost. The award cannot exceed that cost.",
+                "University " +
+                  (i + 1) +
+                  ": enter a school name and a positive cost. The award cannot exceed that cost.",
               );
+            }
             return {
               name,
               cost,
@@ -144,8 +154,10 @@ function Editor({
               checked: false,
             };
           });
-          if (next[0].name === next[1].name)
+          if (next[0].name === next[1].name) {
+            setTab(1);
             throw Error("Use different names for the two offers.");
+          }
           save(next);
         } catch (err) {
           warn((err as Error).message);
@@ -154,11 +166,31 @@ function Editor({
     >
       <h2>{initial ? "Edit" : "Compare"} my offers</h2>
       <p>
-        Use annual costs in USD, including living expenses. We assume flat costs
-        and one fixed award per school, starting in Year 1.
+        Use annual costs in USD, including living expenses. Flat costs and one
+        fixed award per school starting in Year 1.
       </p>
+      <div className="editor-tabs" role="group" aria-label="Switch offer">
+        {[0, 1].map((i) => (
+          <button
+            key={i}
+            type="button"
+            aria-pressed={tab === i}
+            onClick={() => setTab(i)}
+          >
+            <span className="school-index" aria-hidden="true">
+              {i + 1}
+            </span>
+            Offer {i + 1}
+          </button>
+        ))}
+      </div>
       {[0, 1].map((_, i) => (
-        <fieldset className={"offer-set tone" + i} key={i}>
+        <fieldset
+          className={
+            "offer-set tone" + i + (tab !== i ? " mobile-hidden" : "")
+          }
+          key={i}
+        >
           <legend>
             <span className="school-index">{i + 1}</span> University {i + 1}
           </legend>
@@ -168,8 +200,9 @@ function Editor({
               <input
                 name={"school" + i}
                 required
-                maxLength={70}
+                maxLength={SCHOOL_NAME_MAX_LENGTH}
                 defaultValue={initial?.[i].name}
+                placeholder={i === 0 ? "e.g. Offer A" : "e.g. Offer B"}
               />
             </label>
             <label>
@@ -182,6 +215,7 @@ function Editor({
                 required
                 name={"cost" + i}
                 defaultValue={initial && initial[i].cost / 100}
+                placeholder={i === 0 ? "16000" : "17000"}
               />
             </label>
             <label>
@@ -212,9 +246,15 @@ function Editor({
         </fieldset>
       ))}
       {error && <p role="alert">{error}</p>}
-      <button className="primary">
-        Compare four years <ArrowRight />
-      </button>
+      <div className="editor-footer">
+        <button type="button" className="link" onClick={loadSample}>
+          <RotateCcw aria-hidden="true" />
+          Load sample offers
+        </button>
+        <button className="primary">
+          Compare four years <ArrowRight />
+        </button>
+      </div>
     </form>
   );
 }
@@ -373,6 +413,9 @@ function Comparison({
   open,
   back,
   plan,
+  loadSample,
+  notice,
+  undo,
 }: {
   offers: Offer[];
   set: (v: Offer[]) => void;
@@ -382,8 +425,12 @@ function Comparison({
   open: (s: string) => void;
   back: () => void;
   plan: () => void;
+  loadSample: () => void;
+  notice: string;
+  undo?: () => void;
 }) {
   const [year, selectYear] = useState(4);
+  const [sideBySide, setSideBySide] = useState(false);
   const costs = offers.map(yearCosts);
   const gap = costs[1][year - 1].running - costs[0][year - 1].running;
   const period = year === 1 ? "in year 1" : "through year " + year;
@@ -394,12 +441,28 @@ function Comparison({
   }
   return (
     <main className="workspace comparison">
-      <div className="row">
+      {notice && (
+        <div className="status-banner" role="status" aria-live="polite">
+          <span>{notice}</span>
+          {undo && (
+            <button type="button" className="link" onClick={undo}>
+              Undo
+            </button>
+          )}
+        </div>
+      )}
+      <div className="comparison-head">
         <h1>College costs</h1>
-        <button className="link" onClick={back}>
-          <ArrowLeft aria-hidden="true" />
-          {custom ? "Find universities" : "Change schools"}
-        </button>
+        <div className="comparison-actions">
+          <button type="button" className="link" onClick={loadSample}>
+            <RotateCcw aria-hidden="true" />
+            Reset sample
+          </button>
+          <button className="link" onClick={back}>
+            <ArrowLeft aria-hidden="true" />
+            {custom ? "Find universities" : "Change schools"}
+          </button>
+        </div>
       </div>
       <div
         className="segments year-picker"
@@ -430,76 +493,158 @@ function Comparison({
           {period}.
         </b>
       </p>
-      <div className="campus-pair">
-        {offers.map((offer, i) => (
-          <section key={i} className={"summary-school tone" + i}>
-            {offer.source && <CampusPhoto school={offer.source} />}
-            <div className="caption">
-              <h2>
-                <span className="school-index" aria-hidden="true">
-                  {i + 1}
-                </span>
-                {offer.name}
-              </h2>
-              <small>
-                {offer.source &&
-                !offer.name.endsWith(" · " + offer.source.major)
-                  ? offer.source.major
-                  : ""}
-              </small>
-              <div className="price">
-                <small>
-                  {year === 1
-                    ? "Year 1 after aid"
-                    : "Total through year " + year}
-                </small>
-                <strong>{money(costs[i][year - 1].running)}</strong>
-                <div className="cost-track" aria-hidden="true">
+      {o.aid > 0 && (
+        <p className="breakeven-bar" aria-live="polite">
+          {required && required > 1 ? (
+            <CircleAlert aria-hidden="true" />
+          ) : (
+            <CircleCheck aria-hidden="true" />
+          )}
+          <span>
+            {required === 1 ? (
+              <>
+                <strong>{o.name}</strong> costs less over four years even
+                without renewal.
+              </>
+            ) : !required ? (
+              <>
+                <strong>{o.name}</strong> stays more expensive even with all 4
+                payments of {money(o.aid)}.
+              </>
+            ) : (
+              <>
+                <strong>{o.name}</strong> needs at least{" "}
+                <strong>
+                  {required} total payments (Year 1 + {required - 1} renewal
+                  {required === 2 ? "" : "s"})
+                </strong>{" "}
+                to cost less over four years.
+              </>
+            )}
+          </span>
+        </p>
+      )}
+      <div
+        className="mobile-layout-toggle"
+        role="group"
+        aria-label="Card layout"
+      >
+        <button
+          type="button"
+          aria-pressed={!sideBySide}
+          onClick={() => setSideBySide(false)}
+        >
+          Stacked cards
+        </button>
+        <button
+          type="button"
+          aria-pressed={sideBySide}
+          onClick={() => setSideBySide(true)}
+        >
+          Side by side
+        </button>
+      </div>
+      <div className={"campus-pair" + (sideBySide ? " side-by-side" : "")}>
+        {offers.map((offer, i) => {
+          const isCheaper = (i === 0 && gap > 0) || (i === 1 && gap < 0);
+          const diffLabel =
+            gap === 0
+              ? "Same cost"
+              : isCheaper
+                ? "Saves " + money(Math.abs(gap))
+                : "+" + money(Math.abs(gap)) + " more";
+          return (
+            <section key={i} className={"summary-school tone" + i}>
+              {offer.source && <CampusPhoto school={offer.source} />}
+              <div className="caption">
+                <div className="card-top">
+                  <h2>
+                    <span className="school-index" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    {offer.name}
+                  </h2>
                   <span
-                    style={{
-                      transform:
-                        "scaleX(" +
-                        costs[i][year - 1].running /
-                          Math.max(
-                            1,
-                            ...costs.map((c) => c[year - 1].running),
-                          ) +
-                        ")",
-                    }}
-                  />
+                    className={
+                      "diff-badge " +
+                      (gap === 0 ? "tie" : isCheaper ? "wins" : "loses")
+                    }
+                  >
+                    {diffLabel}
+                  </span>
                 </div>
-              </div>
-              <div className="annual">
-                {year > 1 && (
-                  <div>
-                    Year {year} after aid{" "}
-                    <b>{money(costs[i][year - 1].annual)}</b>
+                <small>
+                  {offer.source &&
+                  !offer.name.endsWith(" · " + offer.source.major)
+                    ? offer.source.major
+                    : ""}
+                </small>
+                <div className="price">
+                  <small>
+                    {year === 1
+                      ? "Year 1 after aid"
+                      : "Total through year " + year}
+                  </small>
+                  <strong>{money(costs[i][year - 1].running)}</strong>
+                  <div className="cost-track" aria-hidden="true">
+                    <span
+                      style={{
+                        transform:
+                          "scaleX(" +
+                          costs[i][year - 1].running /
+                            Math.max(
+                              1,
+                              ...costs.map((c) => c[year - 1].running),
+                            ) +
+                          ")",
+                      }}
+                    />
                   </div>
-                )}
-                <div>
-                  {offer.aid ? "Aid duration" : "No aid included"}{" "}
-                  {offer.aid > 0 && (
-                    <b>
-                      {offer.years === 1
-                        ? "First year only"
-                        : offer.years + " years"}
-                    </b>
+                </div>
+                <div className="annual">
+                  {year > 1 && (
+                    <div>
+                      Year {year} after aid{" "}
+                      <b>{money(costs[i][year - 1].annual)}</b>
+                    </div>
+                  )}
+                  <div>
+                    {offer.aid ? "Aid duration" : "No aid included"}{" "}
+                    {offer.aid > 0 && (
+                      <b>
+                        {offer.years === 1
+                          ? "First year only"
+                          : offer.years + " years"}
+                      </b>
+                    )}
+                  </div>
+                  {offer.aid > 0 && offer.years > 1 && (
+                    <div>
+                      Renewal terms{" "}
+                      <span
+                        className={
+                          "renewal-tag" + (offer.checked ? " confirmed" : "")
+                        }
+                      >
+                        {offer.checked ? "✓ Confirmed" : "? Unconfirmed"}
+                      </span>
+                    </div>
                   )}
                 </div>
+                <button
+                  className="link"
+                  aria-label={"Loan options for " + offer.name}
+                  onClick={() => {
+                    focus(i);
+                    open("finance");
+                  }}
+                >
+                  Loan options <ChevronRight />
+                </button>
               </div>
-              <button
-                className="link"
-                aria-label={"Loan options for " + offer.name}
-                onClick={() => {
-                  focus(i);
-                  open("finance");
-                }}
-              >
-                Loan options <ChevronRight />
-              </button>
-            </div>
-          </section>
-        ))}
+            </section>
+          );
+        })}
       </div>
       <p className="fine">
         {!custom && "Estimated costs. "}
@@ -641,10 +786,17 @@ function Comparison({
                   <th>Year {y}</th>
                   {offers.map((v, i) => (
                     <td key={i}>
-                      {money(costs[i][j].annual)}
-                      {j > 0 && v.aid > 0 && j < v.years && (
-                        <small>Conditional</small>
-                      )}
+                      <span className="cell-label" aria-hidden="true">
+                        {v.name}
+                      </span>
+                      <span className="cell-value">
+                        {money(costs[i][j].annual)}
+                        {j > 0 && v.aid > 0 && j < v.years && (
+                          <small>
+                            {v.checked ? "Confirmed" : "Conditional"}
+                          </small>
+                        )}
+                      </span>
                     </td>
                   ))}
                 </tr>
@@ -652,7 +804,12 @@ function Comparison({
               <tr className="totals">
                 <th>4-year total</th>
                 {offers.map((v, i) => (
-                  <td key={i}>{money(total(v))}</td>
+                  <td key={i}>
+                    <span className="cell-label" aria-hidden="true">
+                      {v.name}
+                    </span>
+                    <span className="cell-value">{money(total(v))}</span>
+                  </td>
                 ))}
               </tr>
             </tbody>
@@ -699,11 +856,43 @@ function App() {
     setPage(to);
   }
   const [offers, set] = useState<Offer[]>([]);
+  const [previous, setPrevious] = useState<{
+    offers: Offer[];
+    custom: boolean;
+    active: number;
+  } | null>(null);
+  const [notice, setNotice] = useState("");
   const [funds, setFunds] = useState(["67085", "73002", "68000", "12"]);
   const [custom, personal] = useState(false);
   const [searching, search] = useState(true);
   const [active, focus] = useState(1);
   const [modal, open] = useState("");
+  function loadSampleOffers() {
+    if (offers.length) {
+      setPrevious({ offers, custom, active });
+    } else {
+      setPrevious(null);
+    }
+    const sample = createSampleOffers();
+    navigate("offers");
+    set(sample);
+    personal(true);
+    focus(1);
+    search(false);
+    open("");
+    setNotice(
+      "Loaded sample Offer A ($4k once) vs. Offer B ($3k renewed) — watch Year 1 flip by Year 4.",
+    );
+    window.scrollTo(0, 0);
+  }
+  function undoLastChange() {
+    if (!previous) return;
+    set(previous.offers);
+    personal(previous.custom);
+    focus(previous.active);
+    setPrevious(null);
+    setNotice("Restored your previous offers.");
+  }
   useEffect(() => {
     function restore() {
       const target = new URLSearchParams(location.search).get("demo");
@@ -791,11 +980,29 @@ function App() {
         <main className="intro" hidden={page !== "offers" || !searching}>
           <div className="mast">
             <div className="mast-copy">
-              <h1>What will college cost?</h1>
+              <h1>See when a cheaper offer flips</h1>
               <p className="subtitle">
-                Compare four years of costs and starting pay. See what changes
-                if your scholarship ends early.
+                Compare two college offers over four years. Find the exact
+                scholarship renewals that keep the lower price.
               </p>
+              <div className="sample-strip">
+                <button
+                  type="button"
+                  className="sample-btn"
+                  onClick={loadSampleOffers}
+                >
+                  <Sparkles aria-hidden="true" />
+                  Try sample: $2k → $4k flip
+                </button>
+                <button
+                  type="button"
+                  className="sample-link"
+                  onClick={() => navigate("minnesota")}
+                >
+                  International I-20 example
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              </div>
             </div>
             <a
               className="quad"
@@ -843,9 +1050,13 @@ function App() {
               focus={focus}
               custom={custom}
               open={open}
+              loadSample={loadSampleOffers}
+              notice={notice}
+              undo={previous ? undoLastChange : undefined}
               plan={() => navigate("budget")}
               back={() => {
                 search(true);
+                setNotice("");
                 window.scrollTo(0, 0);
               }}
             />
@@ -884,13 +1095,17 @@ function App() {
           {modal === "edit" ? (
             <Editor
               initial={custom ? offers : undefined}
+              loadSample={loadSampleOffers}
               save={(values) => {
+                if (offers.length) setPrevious({ offers, custom, active });
+                else setPrevious(null);
                 navigate("offers");
                 set(values);
                 personal(true);
                 focus(values[1].aid ? 1 : 0);
                 search(false);
                 open("");
+                setNotice("Comparison updated.");
               }}
             />
           ) : modal === "finance" ? (

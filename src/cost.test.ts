@@ -9,6 +9,7 @@ import {
   years,
   yearCosts,
 } from "./cost";
+import { createSampleOffers } from "./sampleOffers";
 import { makePlan, extractPrice, summarizePlan } from "../api/gradbuddy";
 // GradBuddy /v1/plan estimates captured 2026-12-27. No API call or personal details required on load.
 const exampleProfile = {
@@ -232,4 +233,15 @@ test("plan summaries expose loan costs and retain only GradBuddy links", () => {
       link: { url: link },
     }),
   ).toMatchObject({ gap, link, fixes: [{ title: "Help" }] });
+});
+test("sample offers reproduce the Year 1 vs Year 4 flip and return fresh copies", () => {
+  const pair = createSampleOffers();
+  expect(pair).toHaveLength(2);
+  expect(yearCosts(pair[0])[0].running).toBe(1200000);
+  expect(yearCosts(pair[1])[0].running).toBe(1400000);
+  expect(total(pair[0])).toBe(6000000);
+  expect(total(pair[1])).toBe(5600000);
+  expect(compare(pair, 1).required).toBe(3);
+  pair[0].name = "Changed";
+  expect(createSampleOffers()[0].name).toBe("Offer A");
 });
