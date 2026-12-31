@@ -5,6 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Second Year — College offer comparison</title>
     <link rel="icon" href="/book.svg" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("second-year-theme");
+          var pref = saved === "light" || saved === "dark" ? saved : "system";
+          var dark =
+            pref === "dark" ||
+            (pref === "system" &&
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var theme = dark ? "dark" : "light";
+          var root = document.documentElement;
+          root.dataset.theme = theme;
+          root.dataset.themePref = pref;
+          root.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
     <meta
       name="description"
       content="Compare college offers over four years. See how scholarship renewal changes what you pay and explore financing with GradBuddy."

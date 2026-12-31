@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Camera, MapPin } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, MapPin, Maximize2, X } from "lucide-react";
 import type { School } from "./cost";
 import { locationName } from "./states";
 import { parentCampuses } from "./parentCampuses";
@@ -55,8 +55,57 @@ function CampusLocation({ school }: { school: School }) {
   );
 }
 
+function PhotoLightbox({
+  src,
+  alt,
+  caption,
+  darkBg,
+  close,
+}: {
+  src: string;
+  alt: string;
+  caption: string;
+  darkBg?: boolean;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="photo-lightbox"
+      aria-label={alt}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="lightbox-body">
+        <button
+          type="button"
+          className="close"
+          aria-label="Close image preview"
+          onClick={close}
+        >
+          <X aria-hidden="true" />
+        </button>
+        <div className={"lightbox-frame" + (darkBg ? " reverse" : "")}>
+          <img src={src} alt={alt} referrerPolicy="no-referrer" />
+        </div>
+        <p className="fine">{caption}</p>
+      </div>
+    </dialog>
+  );
+}
+
 function SchoolMark({ school }: { school: School }) {
   const [logo, setLogo] = useState<Logo | null>();
+  const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     let active = true;
     logos().then((list) => {
@@ -68,17 +117,35 @@ function SchoolMark({ school }: { school: School }) {
   }, [school.id]);
   if (logo === null) return <CampusLocation school={school} />;
   return (
-    <div className={"landscape school-mark" + (logo?.dark ? " reverse" : "")}>
-      {logo && (
-        <img
-          className={logo.small ? "small-mark" : ""}
+    <>
+      <div className={"landscape school-mark" + (logo?.dark ? " reverse" : "")}>
+        {logo && (
+          <button
+            type="button"
+            className="photo-trigger mark-trigger"
+            aria-label={"Expand logo for " + school.name}
+            onClick={() => setExpanded(true)}
+          >
+            <img
+              className={logo.small ? "small-mark" : ""}
+              src={logo.url}
+              alt={school.name + " logo"}
+              referrerPolicy="no-referrer"
+              onError={() => setLogo(null)}
+            />
+          </button>
+        )}
+      </div>
+      {expanded && logo && (
+        <PhotoLightbox
           src={logo.url}
           alt={school.name + " logo"}
-          referrerPolicy="no-referrer"
-          onError={() => setLogo(null)}
+          caption={school.name}
+          darkBg={logo.dark}
+          close={() => setExpanded(false)}
         />
       )}
-    </div>
+    </>
   );
 }
 export function CampusPhoto({ school }: { school: School | null }) {
@@ -92,6 +159,7 @@ function Photo({ school }: { school: School }) {
   const [failed, fail] = useState(false);
   const [loaded, setLoaded] = useState("");
   const [open, show] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     let current = true;
     Promise.all([official(), commons()]).then(
@@ -115,77 +183,102 @@ function Photo({ school }: { school: School }) {
   if (credit === undefined) return null;
   if (failed || !remote) return <SchoolMark school={school} />;
   const src = remote;
+  const altText = campusLabel
+    ? campusLabel + " of " + school.name.split("-")[0]
+    : school.name + " campus";
   return (
-    <div className="landscape">
-      {loaded !== src && <span className="loading-photo">Loading photo…</span>}
-      <img
-        key={src}
-        src={src}
-        className="campus"
-        style={{ opacity: loaded === src ? 1 : 0 }}
-        onLoad={(e) => {
-          const img = e.currentTarget;
-          if (
-            schoolPhoto &&
-            (img.naturalWidth < 1200 || img.naturalHeight < 600)
-          )
-            fail(true);
-          else setLoaded(src);
-        }}
-        alt={
-          campusLabel
-            ? campusLabel + " of " + school.name.split("-")[0]
-            : school.name + " campus"
-        }
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (wiki && !original) setOriginal(true);
-          else fail(true);
-        }}
-      />
-      {loaded === src && schoolPhoto && (
-        <a
-          className="credit-btn"
-          href={schoolPhoto.source}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={"Photo source for " + school.name}
-        >
-          <Camera />
-          {campusLabel ?? "Photo source"}
-        </a>
-      )}
-      {loaded === src && wiki && (
+    <>
+      <div className={"landscape" + (loaded !== src ? " is-loading" : "")}>
+        {loaded !== src && <span className="loading-photo">Loading photo…</span>}
         <button
           type="button"
-          className="credit-btn"
-          aria-expanded={open}
-          onClick={() => show(!open)}
+          className="photo-trigger"
+          aria-label={"Expand photo: " + altText}
+          onClick={() => loaded === src && setExpanded(true)}
+          disabled={loaded !== src}
         >
-          <Camera />
-          {campusLabel ?? "Credit"}
+          <img
+            key={src}
+            src={src}
+            className="campus"
+            style={{ opacity: loaded === src ? 1 : 0 }}
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              if (
+                schoolPhoto &&
+                (img.naturalWidth < 1200 || img.naturalHeight < 600)
+              )
+                fail(true);
+              else setLoaded(src);
+            }}
+            alt={altText}
+            referrerPolicy="no-referrer"
+            onError={() => {
+              if (wiki && !original) setOriginal(true);
+              else fail(true);
+            }}
+          />
+          {loaded === src && (
+            <span className="expand-hint" aria-hidden="true">
+              <Maximize2 />
+            </span>
+          )}
         </button>
-      )}
-      {open && wiki && src && (
-        <div className="credit">
+        {loaded === src && schoolPhoto && (
           <a
-            href={"https://commons.wikimedia.org/wiki/File:" + filename}
+            className="credit-btn"
+            href={schoolPhoto.source}
             target="_blank"
             rel="noreferrer"
+            aria-label={"Photo source for " + school.name}
           >
-            Wikimedia Commons
-          </a>{" "}
-          · {wiki.author} ·{" "}
-          {wiki.terms ? (
-            <a href={wiki.terms} target="_blank" rel="noreferrer">
-              {wiki.license}
-            </a>
-          ) : (
-            wiki.license
-          )}
-          . Cropped to fit.
-        </div>
+            <Camera />
+            {campusLabel ?? "Photo source"}
+          </a>
+        )}
+        {loaded === src && wiki && (
+          <button
+            type="button"
+            className="credit-btn"
+            aria-expanded={open}
+            onClick={() => show(!open)}
+          >
+            <Camera />
+            {campusLabel ?? "Credit"}
+          </button>
+        )}
+        {open && wiki && src && (
+          <div className="credit">
+            <a
+              href={"https://commons.wikimedia.org/wiki/File:" + filename}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Wikimedia Commons
+            </a>{" "}
+            · {wiki.author} ·{" "}
+            {wiki.terms ? (
+              <a href={wiki.terms} target="_blank" rel="noreferrer">
+                {wiki.license}
+              </a>
+            ) : (
+              wiki.license
+            )}
+          </div>
+        )}
+      </div>
+      {expanded && (
+        <PhotoLightbox
+          src={src}
+          alt={altText}
+          caption={
+            wiki
+              ? `${school.name} · Photo: ${wiki.author} (${wiki.license})`
+              : school.name
+          }
+          close={() => setExpanded(false)}
+        />
       )}
-    </div>
+    </>
   );
 }

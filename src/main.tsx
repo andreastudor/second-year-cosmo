@@ -21,6 +21,9 @@ import {
   LockKeyhole,
   ChevronRight,
   RotateCcw,
+  Monitor,
+  Sun,
+  Moon,
 } from "lucide-react";
 import "@fontsource-variable/public-sans";
 import "@fontsource-variable/source-serif-4";
@@ -43,6 +46,7 @@ import {
   type Offer,
 } from "./cost";
 import { createSampleOffers, SCHOOL_NAME_MAX_LENGTH } from "./sampleOffers";
+import { useTheme, type ThemePref } from "./theme";
 
 function Modal({
   children,
@@ -839,7 +843,37 @@ function Comparison({
   );
 }
 
+function ThemeSwitcher({
+  pref,
+  setTheme,
+}: {
+  pref: ThemePref;
+  setTheme: (next: ThemePref) => void;
+}) {
+  const options: Array<{ id: ThemePref; label: string; Icon: typeof Sun }> = [
+    { id: "system", label: "System", Icon: Monitor },
+    { id: "light", label: "Light", Icon: Sun },
+    { id: "dark", label: "Dark", Icon: Moon },
+  ];
+  return (
+    <div className="theme-switcher" role="group" aria-label="Color theme">
+      {options.map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={pref === id}
+          onClick={() => setTheme(id)}
+        >
+          <Icon aria-hidden="true" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function App() {
+  const { pref: themePref, setTheme } = useTheme();
   const pages = [
     ["offers", "Compare"],
     ["budget", "Funding planner"],
@@ -1059,6 +1093,7 @@ function App() {
           <LockKeyhole /> No account required
         </span>
         <span>All amounts in USD</span>
+        <ThemeSwitcher pref={themePref} setTheme={setTheme} />
       </footer>
       {modal && (
         <Modal

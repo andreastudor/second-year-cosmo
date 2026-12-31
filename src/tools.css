@@ -171,7 +171,7 @@
   height: 16px;
   border-radius: 4px;
   overflow: hidden;
-  background: #edf1ed;
+  background: var(--surface-2);
 }
 .funding-track i { height: 100%; }
 .funding-legend span:first-child::before, .funding-track i:first-child {
@@ -314,7 +314,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  background: #edf1ed;
+  background: var(--surface-2);
   color: var(--text);
   font-weight: 650;
   font-size: 14px;
@@ -327,12 +327,12 @@
   color: var(--pine);
 }
 .challenge .wrong {
-  background: #fff3e9;
+  background: var(--warn-bg);
   color: var(--warn);
   border-color: var(--warn);
 }
-.correct .answer-icon { background: var(--pine); color: white; }
-.wrong .answer-icon { background: var(--warn); color: white; }
+.correct .answer-icon { background: var(--btn-bg); color: var(--btn-ink); }
+.wrong .answer-icon { background: var(--warn); color: #16100c; }
 .challenge .challenge-feedback {
   margin: 24px 0 16px;
   line-height: 1.6;
@@ -344,7 +344,7 @@
 @media (hover: hover) and (pointer: fine) {
   .challenge .answer:enabled:hover {
     border-color: var(--pine);
-    background: #f3f8f4;
+    background: var(--surface-hover);
   }
 }
 @media (max-width: 560px) {

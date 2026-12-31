@@ -25,6 +25,16 @@ Transform Second Year into a polished, modern, intuitive, and engaging student a
 3. **Mobile-first audit & refactor (360px–430px, landscape, desktop):**
    - Created `src/sampleOffers.ts` (`createSampleOffers()`, `SCHOOL_NAME_MAX_LENGTH = 120`) and added a test in `src/cost.test.ts` verifying the `$2k → $4k` flip and immutability.
    - Restored the clean original hero banner (*"What will college cost?"*, original subtext and padding, no sample buttons inside the hero) per user preference; `Load sample offers` remains available inside the offer editor and `Reset sample` in the comparison header.
+4. **Automatic Dark Mode & Theme Switcher (`System` / `Light` / `Dark`):**
+   - Added zero-FOUC boot script and `<meta name="color-scheme" content="light dark">` in `index.html`.
+   - Added `src/theme.ts` (`useTheme()` hook with `localStorage` persistence, live `prefers-color-scheme` listener in `System` mode, and cross-tab `storage` sync) + `src/theme.test.ts`.
+   - Added layered pine-tinted dark mode tokens across `src/style.css`, `src/worksheet.css`, and `src/tools.css` (deep `#0e1513` base, `#161f1c` elevated cards, `#1e2925` inputs, soft `#edf3f0` text, desaturated `#5cc8a0` pine accent, `#f19b6e` warning accent, dark-mode SVG select chevron, dimmed campus photos).
+   - Added an accessible `Color theme` segmented control (`System` / `Light` / `Dark`, `44px` tall on mobile) in the footer.
+5. **Uncropped University Preview Images & Lightbox (`src/CampusPhoto.tsx`, `src/worksheet.css`):**
+   - Replaced `object-fit: cover` and rigid `aspect-ratio: 2.8` (and mobile `1.9` / `1.5`) on `.campus` and `.landscape` with `object-fit: contain`, `height: auto`, and `max-height: clamp(220px, 34vw, 340px)` so both wide campus photos and logos display in full without edge cropping.
+   - Styled `.landscape`, `.school-mark`, and `.campus-location` with theme-aware subtle backgrounds (`--surface-2`, `--surface-mark`, `--surface-map`) and clean borders so letterboxing looks intentional in both light and dark mode.
+   - Added a `PhotoLightbox` modal (`<dialog>`) for tap-to-expand previews on both campus photos and school logos, keeping the `Credit` / `Photo source` button positioned cleanly inside the bottom-right corner and a compact expand hint top-right.
+   - Removed the obsolete `. Cropped to fit.` text from Wikimedia Commons credit popovers.
    - Added top-level **break-even callout bar**, card **difference pills** (`Saves $X` / `+$X more` / `Same cost`), and **`? Unconfirmed` / `✓ Confirmed`** renewal status tags.
    - Defaulted mobile `.campus-pair` (`≤700px`) to **stacked full-width cards** with a **`Stacked cards` / `Side by side`** toggle (`44px` touch height).
    - Converted `Full cost breakdown` table (`≤560px`) into clean stacked year cards (`cell-label` + `cell-value`).
