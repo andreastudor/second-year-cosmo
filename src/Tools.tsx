@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ChartNoAxesCombined, Check, CircleCheck, GraduationCap, RotateCcw, X } from "lucide-react";
 import { cents, money, schedule, type Offer } from "./cost";
+import "./tools.css";
 
 export function funding(
   costs: number[],
@@ -29,6 +30,88 @@ export function funding(
   return { rows, gap, annual: min };
 }
 
+function FundingResult({
+  offer,
+  family,
+  work,
+  savings,
+  scale,
+}: {
+  offer: Offer;
+  family: number;
+  work: number;
+  savings: number;
+  scale: number;
+}) {
+  const { gap, rows, annual } = funding(schedule(offer), family, work, savings);
+  const columns = ["After aid", "Family + work", "Savings", "Gap"];
+  return (
+    <section className="budget">
+      <h2>{offer.name}</h2>
+      <div className="gap-total" role="status" aria-atomic="true">
+        <span className="planner-sr">{offer.name} · </span>
+        Four-year gap
+        <strong>{money(gap)}</strong>
+      </div>
+      <div className="funding-legend" aria-hidden="true">
+        <span>Family + work</span>
+        <span>Savings</span>
+        <span>Gap</span>
+      </div>
+      <div className="funding-bars">
+        {rows.map((r, j) => (
+          <div key={j} className="funding-year">
+            <span>Year {j + 1}</span>
+            <div className="funding-track" aria-hidden="true">
+              {[r.support, r.used, r.gap].map((n, k) => (
+                <i key={k} style={{ width: (100 * n) / scale + "%" }} />
+              ))}
+            </div>
+            <b>{money(r.gap)} gap</b>
+          </div>
+        ))}
+      </div>
+      <div className="funding-tip">
+        {gap ? <GraduationCap aria-hidden /> : <CircleCheck aria-hidden />}
+        <p>
+          {gap ? (
+            <>
+              An extra <strong>{money(annual)} per year</strong> in renewable
+              scholarships would close the gap if your other aid stays the same.
+            </>
+          ) : (
+            "Your planned funding covers all four years under these assumptions."
+          )}
+        </p>
+      </div>
+      <details className="fold">
+        <summary>Yearly breakdown</summary>
+        <table aria-label={"Yearly funding for " + offer.name}>
+          <thead>
+            <tr>
+              <th scope="col">Year</th>
+              {columns.map((label) => <th scope="col" key={label}>{label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, j) => (
+              <tr key={j}>
+                <th scope="row"><span aria-hidden>Year </span>{j + 1}</th>
+                {[r.cost, r.support, r.used, r.gap].map((v, k) => (
+                  <td key={k}>
+                    <span aria-hidden>{columns[k]}</span>
+                    {money(v)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </section>
+  );
+}
+
 export function Planner({
   offers,
   compare,
@@ -41,183 +124,130 @@ export function Planner({
   const [manual, choose] = useState(false);
   const own = !offers.length || manual;
   const fields = [
-    "Annual cost before aid ($)",
-    "Annual grants and scholarships ($)",
-    "Family support per year ($)",
-    "Take-home pay for college per year ($)",
-    "Savings available once ($)",
+    "Annual cost before aid",
+    "Annual grants and scholarships",
+    "Family support per year",
+    "Take-home pay for college per year",
+    "Savings available once",
   ];
-  const input = (i: number) => (
-    <label key={i}>
-      {fields[i]}
-      <input
-        type="number"
-        step="0.01"
-        min="0"
-        max="10000000"
-        placeholder={i === 0 ? "e.g. 28000" : "0"}
-        value={values[i]}
-        onChange={(e) =>
-          set(values.map((v, j) => (j === i ? e.target.value : v)))
-        }
-      />
-    </label>
-  );
-  let valid = true;
+  const invalid = new Set<number>();
   const [cost, aid, family, work, savings] = values.map((v, i) => {
     if (!own && i < 2) return 0;
     try {
       return cents(v || "0");
     } catch {
-      valid = false;
+      invalid.add(i);
       return 0;
     }
   });
   const list = own
     ? [{ name: "Your budget", cost, aid, years: length, checked: false }]
     : offers;
-  const ready = valid && (!own || (cost > 0 && aid <= cost));
+  const error = invalid.size
+    ? "Use amounts from $0 to $10 million with up to two decimals."
+    : aid > cost
+      ? "Aid cannot exceed the annual cost."
+      : "";
+  const ready = !error && (!own || cost > 0);
   const scale = Math.max(1, ...list.map((o) => o.cost));
+  const input = (i: number) => {
+    const bad = invalid.has(i) || (!invalid.size && i === 1 && aid > cost);
+    return (
+      <label key={i}>
+        {fields[i]} <span className="planner-sr">in dollars</span>
+        <span className="money-field">
+          <span aria-hidden>$</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            max="10000000"
+            placeholder={i === 0 ? "e.g. 28000" : "0"}
+            value={values[i]}
+            aria-invalid={bad || undefined}
+            aria-describedby={bad ? "amount-error" : undefined}
+            onChange={(e) =>
+              set(values.map((v, j) => (j === i ? e.target.value : v)))
+            }
+          />
+        </span>
+      </label>
+    );
+  };
   return (
-    <main className="workspace">
+    <main className="workspace planner">
       <h1>Funding planner</h1>
       <p className="subtitle">
-        See what you still need each year and how much extra scholarship money
-        would close the gap.
+        See what you still need each year and how much extra scholarship money would close the gap.
       </p>
-      <section className="paper">
-        <div className="row">
-          <h2>{own ? "Your college costs" : "Your two offers"}</h2>
-          {!!offers.length && (
-            <button className="link" onClick={() => choose(!manual)}>
-              {manual ? "Use my comparison" : "Try a different budget"}
-            </button>
-          )}
-        </div>
-        {own ? (
-          <>
-            <div className="grid">
+      <div className={own ? "paper plan-sheet manual" : "paper plan-sheet"}>
+        <section className="plan-inputs">
+          <div className="row">
+            <h2>{own ? "Your college costs" : "Your two offers"}</h2>
+            {!!offers.length && (
+              <button className="link" onClick={() => choose(!manual)}>
+                {manual ? "Use my comparison" : "Try a different budget"}
+              </button>
+            )}
+          </div>
+          {own ? (
+            <>
               {input(0)}
               {input(1)}
-            </div>
-            <label>
-              How many years will you receive this aid?
-              <select value={length} onChange={(e) => years(+e.target.value)}>
-                {[1, 2, 3, 4].map((y) => (
-                  <option key={y} value={y}>
-                    {y} {y === 1 ? "year" : "years"}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
-        ) : (
-          <p>
-            Uses the costs and renewal years in your{" "}
-            <button className="link inline" onClick={compare}>
-              comparison
-            </button>
-            .
-          </p>
-        )}
-        <div className="grid">
-          {input(2)}
-          {input(3)}
-          {input(4)}
-        </div>
-        <p className="fine">
-          Include only income you expect to put toward school. Savings are used
-          in the earliest year needed. Blank amounts count as zero. These inputs
-          stay on this device.
-        </p>
-      </section>
-      {!ready ? (
-        <p className="notice" role="status">
-          {!valid
-            ? "Use nonnegative amounts up to $10 million with at most two decimals."
-            : aid > cost
-              ? "Aid cannot exceed the annual cost."
-              : "Enter your annual cost or compare two universities first."}{" "}
-          <button className="link inline" onClick={compare}>
-            Compare universities
-          </button>
-        </p>
-      ) : (
-        <div aria-live="polite">
-          {list.map((o, i) => {
-            const { gap, rows, annual } = funding(
-              schedule(o),
-              family,
-              work,
-              savings,
-            );
-            return (
-              <section className="paper budget" key={i}>
-                <div className="row">
-                  <h2>{o.name}</h2>
-                  <strong>Four-year gap · {money(gap)}</strong>
-                </div>
-                <div className="legend">
-                  <span>Family and work</span>
-                  <span>Savings</span>
-                  <span>Unfunded</span>
-                </div>
-                {rows.map((r, j) => (
-                  <div key={j} className="barrow">
-                    <span>Year {j + 1}</span>
-                    <div className="track">
-                      {[r.support, r.used, r.gap].map((n, k) => (
-                        <i key={k} style={{ width: (100 * n) / scale + "%" }} />
-                      ))}
-                    </div>
-                    <b>{money(r.gap)} gap</b>
-                  </div>
-                ))}
-                <p className="notice">
-                  {gap ? (
-                    <>
-                      An additional <strong>{money(annual)} per year</strong> in
-                      renewable scholarships would cover the remaining costs,
-                      assuming your other aid stays the same.
-                    </>
-                  ) : (
-                    "Your planned funding covers all four years under these assumptions."
-                  )}
-                </p>
-                <details>
-                  <summary>Yearly breakdown</summary>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Year</th>
-                        <th>After aid</th>
-                        <th>Family + work</th>
-                        <th>Savings</th>
-                        <th>Gap</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((r, j) => (
-                        <tr key={j}>
-                          <th>{j + 1}</th>
-                          {[r.cost, r.support, r.used, r.gap].map((v, k) => (
-                            <td key={k}>{money(v)}</td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </details>
-              </section>
-            );
-          })}
+              <label>
+                How many years will you receive this aid?
+                <select value={length} onChange={(e) => years(+e.target.value)}>
+                  {[1, 2, 3, 4].map((y) => (
+                    <option key={y} value={y}>
+                      {y} {y === 1 ? "year" : "years"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <h3>Your contributions</h3>
+            </>
+          ) : (
+            <p>
+              Using the costs and aid renewal years from your{" "}
+              <button className="link inline" onClick={compare}>comparison</button>.
+            </p>
+          )}
+          <div className="plan-contributions">
+            {input(2)}
+            {input(3)}
+            {input(4)}
+          </div>
+          {error && <p id="amount-error" role="alert">{error}</p>}
           <p className="fine">
-            Costs stay flat. Unused annual support does not carry forward. Gaps
-            are before loans or interest. Ask your school if additional
-            scholarships would reduce other aid.
+            Include only income for school. Savings go to the earliest year needed.
+            Blank amounts count as zero. Your entries stay on this device.
           </p>
-        </div>
-      )}
+        </section>
+        {ready ? (
+          <div className="plan-output">
+            {list.map((offer, i) => (
+              <FundingResult key={i} offer={offer} family={family}
+                work={work} savings={savings} scale={scale} />
+            ))}
+            <p className="fine">
+              Costs stay flat. Unused annual support does not carry forward. Gaps are
+              before loans or interest. Ask your school if additional scholarships
+              would reduce other aid.
+            </p>
+          </div>
+        ) : (
+          <section className="plan-empty">
+            <ChartNoAxesCombined aria-hidden />
+            <h2>Your four-year gap</h2>
+            <p>{error ? "Check the highlighted amounts to see your plan." :
+              "Enter your annual cost to see how much you’ll need each year, or start with two universities."}</p>
+            <button className="link" onClick={compare}>
+              Compare universities <ArrowRight aria-hidden />
+            </button>
+          </section>
+        )}
+      </div>
     </main>
   );
 }
@@ -260,55 +290,61 @@ export function Challenge({ plan }: { plan: () => void }) {
     [answer, pick] = useState<number | null>(null),
     [score, points] = useState(0);
   const round = rounds[step];
+  const question = useRef<HTMLHeadingElement>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
+  const started = useRef(false);
+
+  // The challenge stays mounted while other pages are active.
+  useEffect(() => {
+    if (started.current) (feedback.current ?? question.current)?.focus();
+  }, [step, answer]);
+
   return (
     <main className="workspace challenge">
       <h1>Aid challenge</h1>
       <p className="subtitle">
-        Three quick decisions about scholarships, savings and borrowing. All
-        figures are practice examples.
+        Practice three decisions about scholarships, savings and borrowing with sample numbers.
       </p>
       <section className="paper">
         {round ? (
           <>
-            <div className="row">
-              <strong>
-                {step + 1} of {rounds.length} · {round.name}
-              </strong>
+            <div className="row challenge-round">
+              <strong>{step + 1} of {rounds.length} · {round.name}</strong>
               <span>{score} correct</span>
             </div>
-            <h2>{round.question}</h2>
-            {round.choices.map((choice, i) => (
-              <button
-                key={i}
-                disabled={answer !== null}
-                className={
-                  "answer " +
-                  (answer !== null && i === round.answer
-                    ? "correct"
-                    : answer === i
-                      ? "wrong"
-                      : "")
-                }
-                onClick={() => {
-                  pick(i);
-                  if (i === round.answer) points(score + 1);
-                }}
-              >
-                {choice}
-                {answer !== null && i === round.answer
-                  ? " · Correct"
-                  : answer === i
-                    ? " · Your choice"
-                    : ""}
-              </button>
-            ))}
+            <div className="challenge-progress" aria-hidden="true">
+              {rounds.map((r, i) => <span key={r.name} data-filled={i <= step} />)}
+            </div>
+            <h2 tabIndex={-1} ref={question}>{round.question}</h2>
+            {round.choices.map((choice, i) => {
+              const correct = answer !== null && i === round.answer;
+              const wrong = !correct && answer === i;
+              return (
+                <button
+                  key={i}
+                  disabled={answer !== null}
+                  className={correct ? "answer correct" : wrong ? "answer wrong" : "answer"}
+                  onClick={() => {
+                    started.current = true;
+                    pick(i);
+                    if (i === round.answer) points(score + 1);
+                  }}
+                >
+                  <span className="answer-icon" aria-hidden>
+                    {correct ? <Check /> : wrong ? <X /> : String.fromCharCode(65 + i)}
+                  </span>
+                  <span>{choice}</span>
+                  {(correct || wrong) && (
+                    <small>{correct ? "Correct" : "Your choice"}</small>
+                  )}
+                </button>
+              );
+            })}
             {answer !== null && (
               <>
-                <p className="notice" role="status">
+                <p className="challenge-feedback" tabIndex={-1} ref={feedback}>
                   <strong>
-                    {answer === round.answer
-                      ? "Correct. "
-                      : "Here’s the math. "}
+                    {answer === round.answer ? "Correct. " : "Here’s the math. "}
                   </strong>
                   {round.why}
                 </p>
@@ -320,23 +356,23 @@ export function Challenge({ plan }: { plan: () => void }) {
                   }}
                 >
                   {step === rounds.length - 1 ? "See score" : "Next question"}{" "}
-                  <ArrowRight />
+                  <ArrowRight aria-hidden />
                 </button>
               </>
             )}
           </>
         ) : (
-          <>
-            <h2 role="status">
+          <div className="challenge-score">
+            <CircleCheck aria-hidden />
+            <h2 tabIndex={-1} ref={question}>
               {score} out of {rounds.length} correct
             </h2>
             <p>
-              Try the same exercise with your own costs and check what happens
-              when aid ends.
+              Try the same exercise with your own costs and check what happens when aid ends.
             </p>
             <div className="row">
               <button className="primary" onClick={plan}>
-                Open funding planner <ArrowRight />
+                Open funding planner <ArrowRight aria-hidden />
               </button>
               <button
                 className="link"
@@ -345,10 +381,10 @@ export function Challenge({ plan }: { plan: () => void }) {
                   points(0);
                 }}
               >
-                Play again
+                <RotateCcw aria-hidden /> Play again
               </button>
             </div>
-          </>
+          </div>
         )}
       </section>
     </main>

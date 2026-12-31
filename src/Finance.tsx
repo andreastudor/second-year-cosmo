@@ -1,12 +1,19 @@
-import { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  CircleAlert,
+  CircleCheck,
+  ExternalLink,
+  LoaderCircle,
+  PenLine,
+} from "lucide-react";
 import { money, usd, total, type Offer } from "./cost";
+import { states, stateNames } from "./states";
+import "./finance.css";
 
 export type Result = ReturnType<
   typeof import("../api/gradbuddy").summarizePlan
 >;
 type College = { id: string; name: string };
-import { states, stateNames } from "./states";
 export async function request(path = "", body?: object) {
   const response = await fetch(
     "/api/gradbuddy" + path,
@@ -22,48 +29,72 @@ export async function request(path = "", body?: object) {
   if (!response.ok) throw Error(data.error || "Try again later.");
   return data;
 }
-function Summary({ result: r }: { result: Result }) {
+function Summary({
+  result: r,
+  privateLoans,
+}: {
+  result: Result;
+  privateLoans: boolean;
+}) {
+  const title = privateLoans ? "With private loans" : "Without private loans";
   return (
-    <>
+    <section
+      className={"loan-column notice" + (r.kind === "no-plan" ? " short" : "")}
+      aria-label={title}
+    >
+      <h4>{title}</h4>
       <Outcome result={r} />
       {r.link && (
-        <p>
-          <a href={r.link} target="_blank" rel="noreferrer">
-            {r.kind === "no-plan"
-              ? "Explore fixes in GradBuddy"
-              : "Open in GradBuddy"}{" "}
-            <ExternalLink size={14} />
-          </a>
-        </p>
+        <a className="link" href={r.link} target="_blank" rel="noreferrer">
+          {r.kind === "no-plan"
+            ? "Explore fixes in GradBuddy"
+            : "Open in GradBuddy"}
+          <span className="sr-only"> · {title} (opens in a new tab)</span>
+          <ExternalLink aria-hidden="true" />
+        </a>
       )}
-    </>
+    </section>
   );
 }
+
 function Outcome({ result: r }: { result: Result }) {
-  if (r.kind === "no-loans") return <p>No loans needed.</p>;
+  if (r.kind === "no-loans")
+    return (
+      <p className="loan-headline">
+        <CircleCheck aria-hidden="true" />
+        No loans needed.
+      </p>
+    );
   if (r.kind === "no-plan")
     return (
       <>
-        <strong>
+        <p className="loan-headline">
+          <CircleAlert aria-hidden="true" />
           {r.gap?.total != null
             ? usd(r.gap.total) + " funding gap"
             : r.gap?.gap != null
               ? usd(r.gap.gap) + " monthly gap"
               : "No viable plan found"}
-        </strong>
+        </p>
         {r.gap?.budget != null && r.gap.need != null && (
-          <p>
-            Monthly budget {usd(r.gap.budget)} · Minimum needed{" "}
-            {usd(r.gap.need)}
-          </p>
+          <dl>
+            <div>
+              <dt>Monthly budget</dt>
+              <dd>{usd(r.gap.budget)}</dd>
+            </div>
+            <div>
+              <dt>Minimum needed</dt>
+              <dd>{usd(r.gap.need)}</dd>
+            </div>
+          </dl>
         )}
         {r.gap?.years?.map((y) => (
-          <div key={y.year}>
+          <p key={y.year}>
             Year {y.year} short by {usd(y.amount)}
-          </div>
+          </p>
         ))}
         {r.fixes?.length ? (
-          <details className="loan-details">
+          <details className="fold">
             <summary>Ways to close the gap</summary>
             {r.fixes.map((f) => (
               <p key={f.title}>
@@ -78,79 +109,162 @@ function Outcome({ result: r }: { result: Result }) {
     );
   return (
     <>
-      <strong>{usd(r.borrowed!)} borrowed</strong>
-      {r.repaid != null && (
-        <p>{usd(r.repaid)} total repayment over the life of the loans</p>
-      )}
       {r.monthly != null && (
-        <p>
-          {usd(r.monthly)} starting monthly payment
-          {r.months ? " · " + r.months + " months of repayment" : ""}. Payments
-          may change over time.
+        <p className="loan-headline">
+          <strong>{usd(r.monthly)}</strong> / month to start
+        </p>
+      )}
+      <dl>
+        <div>
+          <dt>Borrowed</dt>
+          <dd>{usd(r.borrowed!)}</dd>
+        </div>
+        {r.repaid != null && (
+          <div>
+            <dt>Total repayment</dt>
+            <dd>{usd(r.repaid)}</dd>
+          </div>
+        )}
+        {r.months != null && (
+          <div>
+            <dt>Repayment term</dt>
+            <dd>{r.months} months</dd>
+          </div>
+        )}
+        {r.endYear != null && (
+          <div>
+            <dt>Projected payoff</dt>
+            <dd>{r.endYear}</dd>
+          </div>
+        )}
+      </dl>
+      {r.monthly != null && (
+        <p className="fine">
+          Payments may change over time.
           {r.share != null &&
             " The first payment uses " + r.share + "% of gross starting pay."}
         </p>
       )}
-      {r.endYear && <p>Projected payoff in {r.endYear}</p>}
       {r.parentPayment != null && r.studentPayment != null && (
         <p>
           First payment · Student {usd(r.studentPayment)} · Parent{" "}
           {usd(r.parentPayment)}
         </p>
       )}
-      <details className="loan-details">
-        <summary>Borrowing and repayment</summary>
-        {r.byYear?.map((v, i) => (
-          <div className="loan-line" key={i}>
-            Year {i + 1}
-            <b>{usd(v)}</b>
-          </div>
-        ))}
-        {r.loans?.map((v, i) => (
-          <div className="loan-line" key={i}>
-            {v.name}
-            <b>{usd(v.borrowed)}</b>
-          </div>
-        ))}
-        {r.schoolInterest != null && (
-          <div className="loan-line">
-            In-school interest and fees<b>{usd(r.schoolInterest)}</b>
-          </div>
-        )}
-        {r.repaymentInterest != null && (
-          <div className="loan-line">
-            Interest after college<b>{usd(r.repaymentInterest)}</b>
-          </div>
-        )}
-        {r.peak != null && r.peak !== (r.monthly ?? 0) && (
-          <p>Highest regular monthly payment {usd(r.peak)}</p>
-        )}
-        {r.minimumCost != null && r.repaid != null && (
-          <p>
-            <b>Minimum payments</b>
-            <br />
-            {r.minimumMonthly != null && usd(r.minimumMonthly) + " to start · "}
-            {r.minimumMonths && r.minimumMonths + " months · "}
-            {usd(r.minimumCost)} total.
-            {r.minimumCost > r.repaid &&
-              " That adds " +
-                usd(Math.round((r.minimumCost - r.repaid) * 100) / 100) +
-                " to repayment."}
-          </p>
-        )}
-        {r.fixedMonthly != null && r.fixedTotal != null && (
-          <p>
-            <b>Fixed payment</b>
-            <br />
-            {usd(r.fixedMonthly)} per month · {usd(r.fixedTotal)} total
-          </p>
-        )}
-      </details>
+      {r.byYear?.length ||
+      r.loans?.length ||
+      r.schoolInterest != null ||
+      r.repaymentInterest != null ||
+      (r.peak != null && r.peak !== (r.monthly ?? 0)) ||
+      (r.minimumCost != null && r.repaid != null) ||
+      (r.fixedMonthly != null && r.fixedTotal != null) ? (
+        <details className="fold">
+          <summary>Borrowing and repayment</summary>
+          {r.byYear?.map((v, i) => (
+            <div className="loan-line" key={i}>
+              Year {i + 1}
+              <b>{usd(v)}</b>
+            </div>
+          ))}
+          {r.loans?.map((v, i) => (
+            <div className="loan-line" key={i}>
+              {v.name}
+              <b>{usd(v.borrowed)}</b>
+            </div>
+          ))}
+          {r.schoolInterest != null && (
+            <div className="loan-line">
+              In-school interest and fees<b>{usd(r.schoolInterest)}</b>
+            </div>
+          )}
+          {r.repaymentInterest != null && (
+            <div className="loan-line">
+              Interest after college<b>{usd(r.repaymentInterest)}</b>
+            </div>
+          )}
+          {r.peak != null && r.peak !== (r.monthly ?? 0) && (
+            <p>Highest regular monthly payment {usd(r.peak)}</p>
+          )}
+          {r.minimumCost != null && r.repaid != null && (
+            <p>
+              <b>Minimum payments</b>
+              <br />
+              {r.minimumMonthly != null &&
+                usd(r.minimumMonthly) + " to start · "}
+              {r.minimumMonths && r.minimumMonths + " months · "}
+              {usd(r.minimumCost)} total.
+              {r.minimumCost > r.repaid &&
+                " That adds " +
+                  usd(Math.round((r.minimumCost - r.repaid) * 100) / 100) +
+                  " to repayment."}
+            </p>
+          )}
+          {r.fixedMonthly != null && r.fixedTotal != null && (
+            <p>
+              <b>Fixed payment</b>
+              <br />
+              {usd(r.fixedMonthly)} per month · {usd(r.fixedTotal)} total
+            </p>
+          )}
+        </details>
+      ) : null}
     </>
   );
 }
-export function Finance({ o }: { o: Offer }) {
+
+function LoanResults({
+  results,
+  scenario,
+  offer,
+  alternatives,
+}: {
+  results: Result[];
+  scenario: number;
+  offer: Offer;
+  alternatives: boolean;
+}) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const assumptions = [...new Set(results.flatMap((r) => r.filled ?? []))];
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView({ block: "start" });
+  }, []);
+  return (
+    <section className="finance-results" aria-labelledby="loan-heading">
+      <h3 ref={title} tabIndex={-1} id="loan-heading">
+        Loan comparison
+      </h3>
+      <p>
+        {alternatives ? "Alternative · " : ""}
+        {!offer.aid
+          ? "No award"
+          : scenario === 1
+            ? "First payment only"
+            : "All four payments"}
+        {alternatives &&
+          ". Your comparison still uses " +
+            offer.years +
+            " payments and a four-year cost of " +
+            money(total(offer)) +
+            "."}
+      </p>
+      <div className="grid">
+        {results.map((r, i) => (
+          <Summary key={i} result={r} privateLoans={!i} />
+        ))}
+      </div>
+      {assumptions.length > 0 && (
+        <details className="fold">
+          <summary>GradBuddy assumptions</summary>
+          <p>{assumptions.map((s) => s.replaceAll("_", " ")).join(", ")}</p>
+        </details>
+      )}
+    </section>
+  );
+}
+export function Finance({ o, close }: { o: Offer; close?: () => void }) {
   const source = o.source;
+  const form = useRef<HTMLFormElement>(null);
   const [college, pick] = useState(source?.id ?? "");
   const [schools, setSchools] = useState<College[]>(source ? [source] : []);
   const [majors, setMajors] = useState<string[]>(source ? [source.major] : []);
@@ -161,21 +275,25 @@ export function Finance({ o }: { o: Offer }) {
   const [error, warn] = useState("");
   const [loading, busy] = useState(false);
   const [attempt, retry] = useState(0);
+  const [catalogError, setCatalogError] = useState("");
+  const [mismatch, setMismatch] = useState(false);
+  const tuitionInput = useRef<HTMLInputElement>(null);
   const alternatives = o.aid > 0 && [2, 3].includes(o.years);
   useEffect(() => {
-    if (source) return;
+    if (source || schools.length) return;
     let active = true;
     request()
       .then((v) => {
+        if (!v.length) throw Error();
         if (active) setSchools(v);
       })
       .catch(() => {
-        if (active) warn("Unable to load colleges. Please retry.");
+        if (active) setCatalogError("Unable to load colleges. Please retry.");
       });
     return () => {
       active = false;
     };
-  }, [attempt, source]);
+  }, [attempt, source, schools.length]);
   useEffect(() => {
     if (source) return;
     let active = true;
@@ -183,42 +301,90 @@ export function Finance({ o }: { o: Offer }) {
     if (college)
       request("?college=" + college)
         .then((v) => {
+          if (!v.length) throw Error();
           if (active) setMajors(v);
         })
         .catch(() => {
-          if (active) warn("Unable to load majors. Please retry.");
+          if (active) setCatalogError("Unable to load majors. Please retry.");
         });
     return () => {
       active = false;
     };
   }, [college, attempt, source]);
-  const inputs = [
-    ["family_income", "Annual family income", source?.family_income],
+  const income = [
+    "family_income",
+    "Annual family income",
+    source?.family_income,
+  ] as const;
+  const costs = [
     ["tuition", "Tuition and fees", source?.tuition],
     ["room_and_board", "Room and board", source?.room],
     ["other_expenses", "Other expenses", source?.other],
+  ] as const;
+  const contributions = [
     ["parent_contribution", "Annual family support", 0],
     ["student_employment_contribution", "Annual student earnings applied", 0],
   ] as const;
+  const inputs = [income, ...costs, ...contributions];
+  function amountField([key, label, initial]: (typeof inputs)[number]) {
+    const isCost = costs.some(([id]) => id === key);
+    return (
+      <label key={key}>
+        {label} ($)
+        <input
+          ref={key === "tuition" ? tuitionInput : undefined}
+          name={key}
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step=".01"
+          max={10000000}
+          required
+          defaultValue={initial}
+          aria-invalid={(isCost && mismatch) || undefined}
+          aria-describedby={
+            isCost ? (mismatch ? "cost-mismatch" : "cost-target") : undefined
+          }
+        />
+      </label>
+    );
+  }
   return (
-    <>
+    <div className="finance">
       <h2>Can I afford this?</h2>
-      <p>
-        {o.name} · Your selection <b>{money(total(o))}</b> over four years
-      </p>
-      {source && (
-        <p className="fine">
-          {source.major} · {stateNames[source.state]} · {usd(o.aid / 100)}{" "}
-          estimated annual aid
-        </p>
-      )}
+      <div className="finance-choice">
+        <div>
+          <strong>{o.name}</strong>
+          {source && (
+            <p className="fine">
+              {source.major} · {stateNames[source.state]}
+            </p>
+          )}
+          <p className="fine">
+            {o.aid
+              ? money(o.aid) +
+                (source ? " estimated aid" : " scholarship") +
+                (o.years === 1
+                  ? " in Year 1"
+                  : " per year for " + o.years + " years")
+              : "No aid included"}
+          </p>
+        </div>
+        <div>
+          <span>Four-year net cost</span>
+          <strong>{money(total(o))}</strong>
+        </div>
+      </div>
       <form
+        ref={form}
         onChange={() => {
           setResults([]);
+          setMismatch(false);
           warn("");
         }}
         onSubmit={async (e) => {
           e.preventDefault();
+          if (loading || !majors.length) return;
           const fd = new FormData(e.currentTarget);
           const values = Object.fromEntries(
             inputs.map(([key, , initial]) => [
@@ -231,12 +397,11 @@ export function Finance({ o }: { o: Offer }) {
               (values.tuition + values.room_and_board + values.other_expenses) *
                 100,
             ) !== o.cost
-          )
-            return warn(
-              "Tuition, room and board, and other expenses must add up to " +
-                money(o.cost) +
-                ".",
-            );
+          ) {
+            setMismatch(true);
+            tuitionInput.current?.focus();
+            return;
+          }
           busy(true);
           warn("");
           setResults([]);
@@ -289,7 +454,7 @@ export function Finance({ o }: { o: Offer }) {
           {alternatives && (
             <div className="notice">
               GradBuddy cannot model {o.years} payments. Choose an alternative
-              for this estimate only.
+              for this loan estimate only.
               <select
                 aria-label="Alternative award"
                 value={scenario}
@@ -305,24 +470,35 @@ export function Finance({ o }: { o: Offer }) {
             </div>
           )}
           {scenario === 1 && o.aid > 0 && (
-            <p>
-              GradBuddy spreads this one-time award over four years. Your table
-              applies it in Year 1.
+            <p className="fine">
+              GradBuddy spreads this one-time award over four years. Your
+              comparison applies{" "}
+              {alternatives
+                ? "the original scholarship schedule"
+                : "it in Year 1"}
+              .
             </p>
           )}
           {!source && (
             <>
+              <h3>Your college</h3>
               <label>
                 US college · bachelor’s degree
                 <select
                   required
                   value={college}
-                  onChange={(e) => pick(e.target.value)}
+                  disabled={!schools.length}
+                  onChange={(e) => {
+                    setCatalogError("");
+                    pick(e.target.value);
+                  }}
                 >
                   <option value="">
                     {schools.length
                       ? "Select your college"
-                      : "Loading colleges…"}
+                      : catalogError
+                        ? "Colleges unavailable"
+                        : "Loading colleges…"}
                   </option>
                   {schools.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -348,39 +524,64 @@ export function Finance({ o }: { o: Offer }) {
                   <select
                     name="major"
                     required
-                    key={college + majors.length}
+                    key={college + ":" + majors.length}
+                    disabled={!majors.length}
                     defaultValue=""
                   >
-                    <option value="">Select major</option>
+                    <option value="">
+                      {!college
+                        ? "Select a college first"
+                        : majors.length
+                          ? "Select major"
+                          : catalogError
+                            ? "Majors unavailable"
+                            : "Loading majors…"}
+                    </option>
                     {majors.map((name, i) => (
                       <option key={i}>{name}</option>
                     ))}
                   </select>
                 </label>
               </div>
-              <p>Annual costs must total {money(o.cost)} before aid.</p>
+              {catalogError ? (
+                <div role="alert">
+                  {catalogError}{" "}
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => {
+                      setCatalogError("");
+                      retry(attempt + 1);
+                    }}
+                  >
+                    Reload options
+                  </button>
+                </div>
+              ) : (
+                (!schools.length || (college && !majors.length)) && (
+                  <p className="fine" role="status">
+                    {college ? "Loading majors…" : "Loading colleges…"}
+                  </p>
+                )
+              )}
+              {amountField(income)}
+              <h3>Annual costs before aid</h3>
+              <p id="cost-target" className="fine">
+                Enter the breakdown of your {money(o.cost)} annual cost.
+              </p>
+              <div className="grid cost-fields">{costs.map(amountField)}</div>
+              {mismatch && (
+                <p role="alert" id="cost-mismatch">
+                  Tuition, room and board, and other expenses must add up to{" "}
+                  {money(o.cost)}.
+                </p>
+              )}
             </>
           )}
-          <div className="grid">
-            {inputs
-              .filter(([key]) => !source || key.endsWith("contribution"))
-              .map(([key, label, value]) => (
-                <label key={key}>
-                  {label} ($)
-                  <input
-                    required
-                    type="number"
-                    step=".01"
-                    min="0"
-                    max="10000000"
-                    name={key}
-                    defaultValue={value}
-                  />
-                </label>
-              ))}
-          </div>
+          <h3>Annual contributions</h3>
+          <div className="grid">{contributions.map(amountField)}</div>
           <details
-            className="loan-details"
+            className="fold loan-details"
             onInvalidCapture={(e) => {
               e.currentTarget.open = true;
             }}
@@ -480,60 +681,55 @@ export function Finance({ o }: { o: Offer }) {
             using these details. US eligibility is assumed. Keep plan links
             private.
           </p>
-          <button className="primary" disabled={!majors.length}>
-            {loading ? "Calculating…" : "Compare loan options"}
+          {error && <p role="alert">{error}</p>}
+          <button
+            className="primary"
+            disabled={!majors.length || loading}
+            aria-busy={loading}
+          >
+            {loading && <LoaderCircle aria-hidden="true" />}
+            {loading
+              ? "Calculating…"
+              : error
+                ? "Retry loan comparison"
+                : "Compare loan options"}
           </button>
         </fieldset>
       </form>
-      {error && (
-        <p role="alert">
-          {error}{" "}
-          <button
-            className="link"
-            onClick={() => {
-              warn("");
-              retry(attempt + 1);
-            }}
-          >
-            Reload options
-          </button>
-        </p>
-      )}
+      <span className="sr-only" role="status">
+        {loading
+          ? "Comparing loan options with and without private loans…"
+          : ""}
+      </span>
       {!!results.length && (
-        <div
-          aria-live="polite"
-          ref={(el) => el?.scrollIntoView({ block: "nearest" })}
-        >
-          <h3>
-            {alternatives ? "Alternative · " : ""}
-            {!o.aid
-              ? "No award"
-              : scenario === 1
-                ? "First payment only"
-                : "All four payments"}
-          </h3>
-          {alternatives && (
-            <p>
-              Your selection remains {money(total(o))} for {o.years} payments.
-              These estimates apply only to the alternative above.
-            </p>
-          )}
-          <div className="grid">
-            {results.map((r, i) => (
-              <div className="notice" key={i}>
-                <p>{i ? "Without" : "With"} private loans</p>
-                <Summary result={r} />
-              </div>
-            ))}
+        <>
+          <LoanResults
+            results={results}
+            scenario={scenario}
+            offer={o}
+            alternatives={alternatives}
+          />
+          <div className="row loan-actions">
+            <button
+              className="link"
+              onClick={() => {
+                form.current
+                  ?.querySelector<HTMLElement>("select:enabled, input:enabled")
+                  ?.focus({ preventScroll: true });
+                form.current?.scrollIntoView({ block: "start" });
+              }}
+            >
+              <PenLine aria-hidden="true" />
+              Edit inputs
+            </button>
+            {close && (
+              <button className="dark" onClick={close}>
+                Back to comparison
+              </button>
+            )}
           </div>
-          <details>
-            <summary>GradBuddy assumptions</summary>
-            {[...new Set(results.flatMap((r) => r.filled ?? []))]
-              .map((s) => s.replaceAll("_", " "))
-              .join(", ")}
-          </details>
-        </div>
+        </>
       )}
-    </>
+    </div>
   );
 }

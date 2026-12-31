@@ -1,0 +1,620 @@
+.intro {
+  margin-top: 32px;
+}
+.mast {
+  display: flex;
+  align-items: center;
+  position: relative;
+  background: #103e32;
+  color: white;
+  border-radius: 20px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.mast-copy {
+  width: 53%;
+  padding: 44px 0 64px 4%;
+  pointer-events: none;
+}
+.mast h1 {
+  font-size: clamp(34px, 3.8vw, 52px);
+}
+.mast p {
+  max-width: 45ch;
+  margin-top: 16px;
+  font-size: 17px;
+  color: #ebf6f1;
+}
+.quad {
+  position: absolute;
+  inset: 0 0 0 43%;
+  z-index: -1;
+}
+.quad img,
+.campus {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+.quad img {
+  mask-image: linear-gradient(to right, transparent, #0003 18%, black 55%);
+}
+.quad span,
+.credit-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: #10251ee0;
+  color: white;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.quad span {
+  bottom: 44px;
+  right: 28px;
+}
+.quad:focus-visible {
+  outline-offset: -5px;
+}
+.finder {
+  position: relative;
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  margin: -28px 24px 0;
+  padding: 28px 32px 12px;
+}
+.cards,
+.student,
+.campus-pair,
+.international-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.cards {
+  gap: 80px;
+  position: relative;
+}
+.cards:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  width: 1px;
+  background: var(--line);
+}
+.versus {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+.tone0 {
+  --accent: var(--pine);
+  --tint: var(--light);
+}
+.tone1 {
+  --accent: var(--blue);
+  --tint: #e4f0f8;
+}
+.school-index {
+  display: inline-grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 7px;
+  min-width: 26px;
+  height: 26px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.lookup label,
+.caption h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lookup:first-child label {
+  font-size: 17px;
+}
+.lookup + .lookup {
+  margin-top: 16px;
+}
+.confirmed {
+  color: var(--pine);
+}
+.searchbox,
+.control-icon {
+  position: relative;
+  display: block;
+  margin-top: 8px;
+}
+.searchbox > svg,
+.control-icon > svg,
+.searchbox > button {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--text);
+}
+.searchbox > svg,
+.control-icon > svg {
+  left: 14px;
+  pointer-events: none;
+}
+.searchbox > button {
+  right: 2px;
+  height: 44px;
+  width: 44px;
+  text-align: center;
+}
+.finder .searchbox input,
+.finder .control-icon input {
+  padding-inline: 42px 32px;
+  text-overflow: ellipsis;
+}
+.finder .control-icon select {
+  padding-inline: 42px 40px;
+  text-overflow: ellipsis;
+}
+.searchbox input:disabled {
+  background: var(--ground);
+  border-color: var(--line);
+  opacity: 1;
+}
+.matches {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  z-index: 5;
+  max-height: min(260px, 36svh);
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--control);
+  box-shadow: 0 10px 24px #132f281c;
+  padding: 6px;
+  border-radius: 12px;
+  overscroll-behavior: contain;
+}
+.matches button,
+.empty-search {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  font-size: 14px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.matches button[aria-selected="true"],
+.matches button:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.location {
+  margin-top: 6px;
+}
+.student {
+  grid-template-columns: 1fr 1fr 1.15fr;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+  margin-top: 24px;
+  align-items: end;
+}
+.student .primary {
+  white-space: nowrap;
+}
+.finder-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: 6px;
+}
+.privacy {
+  max-width: 50%;
+}
+.privacy summary,
+.housing summary {
+  font-size: 13px;
+}
+.privacy summary {
+  justify-content: flex-end;
+}
+.privacy p {
+  padding-bottom: 12px;
+}
+.landscape {
+  position: relative;
+  aspect-ratio: 2.8;
+  background: var(--ground);
+  overflow: hidden;
+  border-radius: 12px;
+}
+.picker .landscape {
+  margin-top: 12px;
+}
+.loading-photo {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  font-size: 14px;
+}
+.credit {
+  position: absolute;
+  inset: 4px 4px 48px;
+  padding: 8px;
+  background: white;
+  overflow: auto;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.landscape.school-mark {
+  background: #f7f8f6;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border: 1px solid var(--line);
+  container-type: inline-size;
+}
+.school-mark.reverse {
+  background: #233e44;
+}
+.school-mark img {
+  position: absolute;
+  width: 72%;
+  height: 62%;
+  object-fit: contain;
+}
+.school-mark img.small-mark {
+  width: min(22%, 64px);
+  height: min(64%, 64px);
+}
+.landscape.campus-location {
+  display: block;
+  background: #dce7df center / cover no-repeat;
+  container-type: inline-size;
+  text-align: center;
+  color: var(--pine);
+}
+.campus-location svg.lucide {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  transform: translateX(-50%);
+  width: clamp(20px, 12cqw, 40px);
+  height: auto;
+  fill: white;
+  stroke-width: 2.5;
+}
+.campus-location span {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96%;
+  border-radius: 6px;
+  padding: 1.6cqw 3cqw;
+  background: white;
+  box-shadow: 0 1px 5px #192e2626;
+  font-size: clamp(11px, 4cqw, 14px);
+  line-height: 1.15;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.campus-location:hover span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.comparison {
+  max-width: 960px;
+}
+.year-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 4px;
+  background: #e6ece8;
+  border-radius: 12px;
+  margin: 20px 0 16px;
+}
+.year-picker button {
+  min-height: 44px;
+  text-align: center;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.year-picker button[aria-pressed="true"] {
+  color: white;
+  background: var(--pine);
+}
+.year-picker button[aria-pressed="false"]:hover {
+  background: white;
+}
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--pine);
+  font-size: 18px;
+  margin: 20px 0 16px;
+}
+.summary-school {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.summary-school .landscape {
+  border-radius: 16px 16px 0 0;
+}
+.caption {
+  padding: 20px 24px 8px;
+  container-type: inline-size;
+}
+.caption h2 {
+  font-size: 19px;
+}
+.caption > small {
+  margin-top: 6px;
+}
+.price {
+  margin-block: 16px;
+}
+.price strong,
+.international-result strong {
+  display: block;
+  font-size: clamp(20px, 8cqw, 32px);
+  letter-spacing: -0.03em;
+  color: var(--accent);
+}
+.cost-track {
+  background: #edf1ef;
+  height: 7px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.cost-track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+.annual {
+  font-size: 14px;
+  color: var(--text);
+}
+.annual div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.annual b {
+  color: var(--ink);
+}
+.comparison .fine {
+  margin: 12px 0;
+}
+.breakdowns {
+  margin: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.breakdowns .fold {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.fold[open] {
+  padding-bottom: 16px;
+}
+.threshold {
+  color: var(--pine);
+  margin-bottom: 8px;
+}
+.current-year {
+  background: var(--light);
+}
+.international-grid {
+  gap: 0;
+  background: white;
+  box-shadow: var(--shadow);
+  border-radius: 16px;
+}
+.international-grid .paper {
+  box-shadow: none;
+  border: 0;
+}
+.international-grid p {
+  margin-block: 16px;
+  font-size: 15px;
+}
+.international-result {
+  background: #edf3ef;
+}
+.international-result .grid {
+  grid-template-columns: 1fr;
+}
+.international-result .notice {
+  background: white;
+  border: 1px solid var(--line);
+}
+.international-result .notice svg {
+  margin-right: 8px;
+}
+.international-result strong {
+  font-size: 26px;
+}
+.international-result .short {
+  background: #fff4ec;
+}
+@media (min-width: 701px) {
+  .campus-pair {
+    row-gap: 0;
+  }
+  .summary-school,
+  .caption {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 6;
+  }
+  .caption {
+    grid-row: span 5;
+  }
+  .caption .link {
+    justify-self: start;
+  }
+  .summary-school:not(:has(.landscape)) .caption {
+    grid-row: 2/7;
+  }
+}
+@media (max-width: 900px) {
+  .finder {
+    margin-inline: 12px;
+    padding: 20px;
+  }
+  .cards {
+    gap: 52px;
+  }
+  .student {
+    gap: 12px;
+  }
+  .international-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .intro {
+    margin-top: 16px;
+  }
+  .mast-copy {
+    width: 100%;
+    padding: 24px 20px 32px;
+  }
+  .mast h1 {
+    font-size: clamp(25px, 6.6vw, 32px);
+  }
+  .mast p {
+    font-size: 14px;
+    margin-top: 10px;
+    max-width: 30ch;
+  }
+  .quad {
+    left: 30%;
+  }
+  .quad img {
+    mask-image: linear-gradient(90deg, transparent 0%, #0002 50%, #0007);
+  }
+  .quad span {
+    display: none;
+  }
+  .finder {
+    margin: -12px 0 0;
+    padding: 18px 16px 8px;
+  }
+  .cards,
+  .student {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .cards:before,
+  .versus {
+    display: none;
+  }
+  .picker + .picker {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+  .lookup + .lookup {
+    margin-top: 10px;
+  }
+  .student {
+    padding-top: 16px;
+    margin-top: 16px;
+  }
+  .finder-info {
+    display: block;
+    margin-top: 12px;
+  }
+  .privacy {
+    max-width: none;
+  }
+  .privacy summary {
+    justify-content: start;
+  }
+  .campus-pair {
+    gap: 8px;
+  }
+  .caption {
+    padding: 12px 10px 6px;
+  }
+  .caption h2 {
+    font-size: 15px;
+    align-items: start;
+    gap: 4px;
+    text-wrap: wrap;
+  }
+  .caption .school-index {
+    display: none;
+  }
+  .caption .link {
+    font-size: 13px;
+    gap: 2px;
+  }
+  .price strong {
+    font-size: clamp(16px, 13cqw, 25px);
+  }
+  .summary-school .landscape {
+    aspect-ratio: 1.55;
+  }
+  .credit-btn {
+    right: 4px;
+    bottom: 4px;
+    font-size: 11px;
+    padding: 4px;
+  }
+  .annual {
+    font-size: 13px;
+  }
+  .annual b {
+    width: 100%;
+  }
+  .verdict {
+    font-size: 16px;
+  }
+  .year-picker button {
+    font-size: 14px;
+  }
+  .comparison table {
+    table-layout: fixed;
+    font-size: 12px;
+  }
+  .comparison th:first-child {
+    width: 22%;
+  }
+  .totals,
+  .totals th {
+    font-size: 13px;
+  }
+}

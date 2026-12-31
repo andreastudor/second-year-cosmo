@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Search, X, ArrowRight, GraduationCap } from "lucide-react";
+import {
+  Search,
+  X,
+  ArrowRight,
+  GraduationCap,
+  Check,
+  LoaderCircle,
+  LockKeyhole,
+  MapPin,
+  DollarSign,
+} from "lucide-react";
 import { stateNames, states, locationName } from "./states";
 import { request } from "./Finance";
 import { priced, usd, type Major, type Offer, type School } from "./cost";
@@ -91,13 +101,15 @@ function Lookup<T extends { name: string }>({
   const matches = visible
     ? searchMatches(items, filter, keywords, selected)
     : [];
-  function choose(s: T) {
+  const name = major ? label + " for university " + (index + 1) : label;
+  function choose(s: T, keyboard = false) {
     search(s.name);
     mark(s);
     if (s !== selected) select(s);
     show(false);
     move(0);
-    input.current?.blur();
+    if (!keyboard) input.current?.blur();
+    else input.current?.select();
   }
   function edit(value: string) {
     search(value);
@@ -114,7 +126,22 @@ function Lookup<T extends { name: string }>({
   }, [cursor, visible, id]);
   return (
     <div className="lookup">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        {!major && (
+          <span className="school-index" aria-hidden="true">
+            {index + 1}
+          </span>
+        )}
+        {major ? (
+          label
+        ) : (
+          <>
+            University<span className="sr-only"> {index + 1}</span>
+          </>
+        )}
+        {major && <span className="sr-only"> for university {index + 1}</span>}
+        {selected && <Check className="confirmed" aria-hidden="true" />}
+      </label>
       <div className="searchbox">
         {major ? <GraduationCap /> : <Search />}
         <input
@@ -123,6 +150,10 @@ function Lookup<T extends { name: string }>({
           type="text"
           role="combobox"
           aria-expanded={visible}
+          aria-required="true"
+          aria-describedby={
+            selected || (filter && !visible) ? id + "-detail" : undefined
+          }
           aria-controls={visible ? id + "-options" : undefined}
           aria-autocomplete="list"
           aria-activedescendant={
@@ -138,6 +169,12 @@ function Lookup<T extends { name: string }>({
             show(true);
             move(0);
           }}
+          onClick={() => {
+            if (!visible) {
+              show(true);
+              move(0);
+            }
+          }}
           onBlur={() => show(false)}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
@@ -147,6 +184,10 @@ function Lookup<T extends { name: string }>({
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
               show(true);
+              if (!visible) {
+                move(0);
+                return;
+              }
               move(
                 Math.max(
                   0,
@@ -160,7 +201,7 @@ function Lookup<T extends { name: string }>({
             }
             if (e.key === "Enter" && visible) {
               e.preventDefault();
-              if (matches[cursor]) choose(matches[cursor]);
+              if (matches[cursor]) choose(matches[cursor], true);
             }
           }}
         />
@@ -181,32 +222,45 @@ function Lookup<T extends { name: string }>({
             className="matches"
             id={id + "-options"}
             role="listbox"
-            aria-label={label + " matches"}
+            aria-label={name + " matches"}
           >
-            {!matches.length
-              ? "No matches. Try a shorter search."
-              : matches.map((s, j) => (
-                  <button
-                    key={j}
-                    type="button"
-                    id={id + "-" + j}
-                    role="option"
-                    aria-selected={cursor === j}
-                    tabIndex={-1}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => choose(s)}
-                  >
-                    {s.name}
-                    <small>{detail(s)}</small>
-                  </button>
-                ))}
+            {!matches.length ? (
+              <div
+                role="option"
+                aria-disabled="true"
+                aria-selected="false"
+                className="empty-search"
+              >
+                No matches. Try a shorter search.
+              </div>
+            ) : (
+              matches.map((s, j) => (
+                <button
+                  key={j}
+                  type="button"
+                  id={id + "-" + j}
+                  role="option"
+                  aria-selected={cursor === j}
+                  tabIndex={-1}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => choose(s)}
+                >
+                  {s.name}
+                  <small>{detail(s)}</small>
+                </button>
+              ))
+            )}
           </div>
         )}
       </div>
       {selected ? (
-        <small className="location">{detail(selected)}</small>
+        <small id={id + "-detail"} className="location">
+          {detail(selected)}
+        </small>
       ) : filter && !visible ? (
-        <small>Choose a result from the list.</small>
+        <small className="location" id={id + "-detail"}>
+          Choose a result from the list.
+        </small>
       ) : null}
     </div>
   );
@@ -272,6 +326,11 @@ function Programs({
         select={select}
         disabled={!items.length}
       />
+      {school && !items.length && !error && (
+        <span className="sr-only" role="status">
+          Loading majors for {school.name}
+        </span>
+      )}
       {housing.length > 0 && (
         <details className="housing">
           <summary>Living arrangements</summary>
@@ -308,7 +367,20 @@ function Programs({
   );
 }
 
-export function Universities({ save }: { save: (values: Offer[]) => void }) {
+export function Universities({
+  save,
+  active,
+}: {
+  save: (values: Offer[]) => void;
+  active: boolean;
+}) {
+  const operation = useRef(0);
+  useEffect(() => {
+    if (!active) {
+      operation.current++;
+      busy(false);
+    }
+  }, [active]);
   const [pair, pick] = useState<Choice[]>([
     { school: null, program: null },
     { school: null, program: null },
@@ -345,6 +417,7 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
       onSubmit={async (e) => {
         e.preventDefault();
 
+        if (loading) return;
         const fd = new FormData(e.currentTarget);
         const profile = {
           state: String(fd.get("state")),
@@ -359,6 +432,7 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
             "Choose a different major or living arrangement to compare.",
           );
         warn("");
+        const task = ++operation.current;
         busy(true);
         try {
           const next = await Promise.all(
@@ -380,6 +454,7 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
               });
             }),
           );
+          if (task !== operation.current) return;
           if (sameSchool) {
             const [a, b] = next.map((v) => v.source!);
             if (a.housing === b.housing && a.major === b.major)
@@ -401,18 +476,22 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
           }
           save(next);
         } catch (err) {
+          if (task !== operation.current) return;
           warn(
             err instanceof Error
               ? err.message
               : "Could not estimate costs. Please retry.",
           );
         } finally {
-          busy(false);
+          if (task === operation.current) busy(false);
         }
       }}
     >
-      <fieldset disabled={loading}>
+      <fieldset disabled={loading} aria-busy={loading}>
         <div className="cards">
+          <span className="versus" aria-hidden="true">
+            vs
+          </span>
           {pair.map(({ school }, i) => (
             <div
               key={i}
@@ -477,39 +556,75 @@ export function Universities({ save }: { save: (values: Offer[]) => void }) {
         <div className="student">
           <label>
             Home state
-            <select name="state" required defaultValue="">
-              <option value="" disabled>
-                Select state
-              </option>
-              {states.map((s) => (
-                <option key={s} value={s}>
-                  {stateNames[s]}
+            <span className="control-icon">
+              <MapPin aria-hidden="true" />
+              <select name="state" required defaultValue="">
+                <option value="" disabled>
+                  Select state
                 </option>
-              ))}
-            </select>
+                {states.map((s) => (
+                  <option key={s} value={s}>
+                    {stateNames[s]}
+                  </option>
+                ))}
+              </select>
+            </span>
           </label>
           <label>
             Annual family income ($)
-            <input
-              name="income"
-              required
-              type="number"
-              step=".01"
-              min={0}
-              max={10000000}
-              placeholder="e.g. 75000"
-            />
+            <span className="control-icon">
+              <DollarSign aria-hidden="true" />
+              <input
+                name="income"
+                required
+                type="number"
+                step=".01"
+                min={0}
+                max={10000000}
+                placeholder="e.g. 75000"
+                inputMode="decimal"
+              />
+            </span>
           </label>
-          <button className="primary" disabled={pair.some((v) => !v.program)}>
+          <button
+            className="primary"
+            aria-busy={loading}
+            aria-describedby="finder-status"
+            disabled={pair.some((v) => !v.program)}
+          >
             {loading ? "Getting estimates…" : "Compare universities"}{" "}
-            <ArrowRight />
+            {loading ? (
+              <LoaderCircle aria-hidden="true" />
+            ) : (
+              <ArrowRight aria-hidden="true" />
+            )}
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
-        <p className="fine">
-          GradBuddy estimates costs and aid from your selections. Aid is not
-          guaranteed.
-        </p>
+        <div className="finder-info">
+          <p className="fine" id="finder-status" role="status">
+            {loading
+              ? "Getting estimates from GradBuddy…"
+              : failed
+                ? "You can also enter offers manually."
+                : !schools.length
+                  ? "Loading universities…"
+                  : pair.every((v) => v.program)
+                    ? "Enter your state and income to compare."
+                    : "Select a university and major on each side."}
+          </p>
+          <details className="privacy">
+            <summary>
+              <LockKeyhole aria-hidden="true" /> How estimates work
+            </summary>
+            <p className="fine">
+              Search loads majors from GradBuddy. Comparing sends both schools,
+              majors, housing choices, home state and family income to
+              GradBuddy. Aid is estimated, not guaranteed. Second Year doesn’t
+              save these entries.
+            </p>
+          </details>
+        </div>
       </fieldset>
     </form>
   );

@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  ArrowLeft,
   ArrowRight,
+  Columns2,
+  Calculator,
+  Globe2,
+  Trophy,
+  Check,
+  CircleCheck,
+  CircleAlert,
+  MapPin,
+  TrendingDown,
   Plus,
   PenLine,
   X,
@@ -13,8 +23,10 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/public-sans";
 import "@fontsource-variable/source-serif-4";
-import { Planner, Challenge } from "./Tools";
 import "./style.css";
+import "./worksheet.css";
+import "./motion.css";
+import { Planner, Challenge } from "./Tools";
 import { Finance } from "./Finance";
 import { Universities, salary } from "./Universities";
 import { CampusPhoto } from "./CampusPhoto";
@@ -33,20 +45,27 @@ import {
 function Modal({
   children,
   close,
+  title,
 }: {
   children: ReactNode;
+  title: string;
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
+    const opener = document.activeElement;
     d.showModal();
-    return () => d.close();
+    return () => {
+      d.close();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog
       ref={ref}
-      aria-label="Offer details"
+      aria-label={title}
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close();
@@ -87,8 +106,8 @@ function Email({ text }: { text: string }) {
           }
         }}
       >
-        <Copy />
-        {status}
+        {status === "Copied" ? <Check /> : <Copy />}
+        <span role="status">{status}</span>
       </button>
     </>
   );
@@ -139,8 +158,10 @@ function Editor({
         and one fixed award per school, starting in Year 1.
       </p>
       {[0, 1].map((_, i) => (
-        <fieldset key={i}>
-          <h3>University {i + 1}</h3>
+        <fieldset className={"offer-set tone" + i} key={i}>
+          <legend>
+            <span className="school-index">{i + 1}</span> University {i + 1}
+          </legend>
           <div className="grid">
             <label>
               School name
@@ -155,6 +176,7 @@ function Editor({
               Annual cost before aid ($)
               <input
                 type="number"
+                inputMode="decimal"
                 step=".01"
                 min=".01"
                 required
@@ -163,10 +185,11 @@ function Editor({
               />
             </label>
             <label>
-              Scholarship per payment ($)
+              Annual scholarship ($)
               <input
                 name={"aid" + i}
                 type="number"
+                inputMode="decimal"
                 step=".01"
                 min="0"
                 required
@@ -174,7 +197,7 @@ function Editor({
               />
             </label>
             <label>
-              Years paid
+              Years of aid
               <select name={"years" + i} defaultValue={initial?.[i].years ?? 1}>
                 {years.map((y) => (
                   <option key={y} value={y}>
@@ -220,92 +243,123 @@ function International({
     Number.isInteger(+values[3]);
   const [email, open] = useState(false);
   return (
-    <main className="workspace">
+    <main className="workspace international">
       <h1>International funding check</h1>
       <p className="subtitle">
         Compare your academic budget with the funds your school asks you to
         document.
       </p>
-      <section className="paper">
-        <h2>Can I document enough for my I-20?</h2>
-        <p>
-          Replace this{" "}
-          <a
-            href="https://admissions.tc.umn.edu/cost-aid/cost-aid-scholarships/costs-scholarships-and-visas-international-students"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Minnesota 2026–27 example
-          </a>{" "}
-          with figures from your school. Confirm which funds count with
-          international admissions.
-        </p>
-        <div className="grid">
-          {[
-            "Academic budget ($)",
-            "School documentation target ($)",
-            "Accepted funds ($)",
-            "Documentation period (months)",
-          ].map((s, i) => (
-            <label key={s}>
-              {s}
-              <input
-                type="number"
-                min="0"
-                step={i === 3 ? 1 : 0.01}
-                value={values[i]}
-                onChange={(e) =>
-                  set(values.map((v, j) => (i === j ? e.target.value : v)))
-                }
-              />
-            </label>
-          ))}
-        </div>
-        {valid ? (
-          <>
-            <div className="grid" aria-live="polite">
-              {[budget, target].map((n, i) => (
-                <div key={i} className={"notice " + (funds < n ? "short" : "")}>
-                  <div>
-                    {i ? values[3] + "-month documentation" : "Academic budget"}
-                  </div>
-                  <h2>
-                    {money(Math.abs(funds - n))}{" "}
-                    {funds < n ? "short" : funds === n ? "difference" : "above"}
-                  </h2>
-                </div>
-              ))}
-            </div>
-            <p>
-              These are separate checks. The documentation target is not an
-              extra charge.
-            </p>
-            <button className="primary" onClick={() => open(true)}>
-              <Mail />
-              Ask international admissions
-            </button>
-            {email && (
-              <Modal close={() => open(false)}>
-                <h2>Ask international admissions</h2>
-                <Email
-                  text={
-                    "Subject — Funding documents and scholarship renewal\n\nDear International Admissions,\n\nCould you confirm the " +
-                    money(target) +
-                    " I-20 funding requirement for " +
-                    values[3] +
-                    " months? Which sources and documents do you accept, and how recent must the records be?\n\nHow do scholarships count toward this target? What GPA, enrollment level and paperwork are required to renew them?\n\nThank you!"
+      <div className="international-grid">
+        <section className="paper">
+          <h2>Your funding details</h2>
+          <p>
+            Replace this{" "}
+            <a
+              href="https://admissions.tc.umn.edu/cost-aid/cost-aid-scholarships/costs-scholarships-and-visas-international-students"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Minnesota 2026–27 example
+            </a>{" "}
+            with figures from your school. Confirm which funds count with
+            international admissions.
+          </p>
+          <div className="grid">
+            {[
+              "Academic budget ($)",
+              "School documentation target ($)",
+              "Accepted funds ($)",
+              "Period (1–24 months)",
+            ].map((s, i) => (
+              <label key={s}>
+                {s}
+                <input
+                  type="number"
+                  inputMode={i === 3 ? "numeric" : "decimal"}
+                  min={i === 3 ? 1 : i === 2 ? 0 : 0.01}
+                  max={i === 3 ? 24 : 10000000}
+                  aria-invalid={
+                    i === 3
+                      ? !(
+                          +values[3] >= 1 &&
+                          +values[3] <= 24 &&
+                          Number.isInteger(+values[3])
+                        )
+                      : !Number.isFinite(nums[i]) || (i < 2 && nums[i] <= 0)
+                  }
+                  step={i === 3 ? 1 : 0.01}
+                  value={values[i]}
+                  onChange={(e) =>
+                    set(values.map((v, j) => (i === j ? e.target.value : v)))
                   }
                 />
-              </Modal>
-            )}
-          </>
-        ) : (
-          <p role="alert">
-            Enter valid amounts, a positive budget and target, and 1–24 whole
-            months.
-          </p>
-        )}
-      </section>
+              </label>
+            ))}
+          </div>
+        </section>
+        <section className="paper international-result">
+          <h2>Can I document enough for my I-20?</h2>
+          {valid ? (
+            <>
+              <div className="grid" aria-live="polite">
+                {[budget, target].map((n, i) => (
+                  <div
+                    key={i}
+                    className={"notice " + (funds < n ? "short" : "")}
+                  >
+                    <div>
+                      {funds < n ? (
+                        <CircleAlert aria-hidden="true" />
+                      ) : (
+                        <CircleCheck aria-hidden="true" />
+                      )}
+                      {i
+                        ? values[3] + "-month documentation"
+                        : "Academic budget"}
+                    </div>
+                    <strong>
+                      {funds === n
+                        ? "Fully covered"
+                        : money(Math.abs(funds - n)) +
+                          (funds < n ? " short" : " above")}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+              <p>
+                These are separate checks. The documentation target is not an
+                extra charge.
+              </p>
+              <button className="primary" onClick={() => open(true)}>
+                <Mail />
+                Ask international admissions
+              </button>
+              {email && (
+                <Modal
+                  title="Ask international admissions"
+                  close={() => open(false)}
+                >
+                  <h2>Ask international admissions</h2>
+                  <Email
+                    text={
+                      "Subject — Funding documents and scholarship renewal\n\nDear International Admissions,\n\nCould you confirm the " +
+                      money(target) +
+                      " I-20 funding requirement for " +
+                      values[3] +
+                      " months? Which sources and documents do you accept, and how recent must the records be?\n\nHow do scholarships count toward this target? What GPA, enrollment level and paperwork are required to renew them?\n\nThank you!"
+                    }
+                  />
+                </Modal>
+              )}
+            </>
+          ) : (
+            <p role="alert">
+              Enter valid amounts, a positive budget and target, and 1–24 whole
+              months.
+            </p>
+          )}
+        </section>
+      </div>
     </main>
   );
 }
@@ -343,7 +397,7 @@ function Comparison({
       <div className="row">
         <h1>College costs</h1>
         <button className="link" onClick={back}>
-          <PenLine />
+          <ArrowLeft aria-hidden="true" />
           {custom ? "Find universities" : "Change schools"}
         </button>
       </div>
@@ -364,25 +418,74 @@ function Comparison({
           </button>
         ))}
       </div>
+      <p role="status" className="verdict">
+        {gap !== 0 && <TrendingDown aria-hidden="true" />}
+        <b>
+          {gap === 0
+            ? "Both schools cost the same"
+            : offers[gap > 0 ? 0 : 1].name +
+              " costs " +
+              money(Math.abs(gap)) +
+              " less"}{" "}
+          {period}.
+        </b>
+      </p>
       <div className="campus-pair">
         {offers.map((offer, i) => (
           <section key={i} className={"summary-school tone" + i}>
             {offer.source && <CampusPhoto school={offer.source} />}
             <div className="caption">
-              <b>{offer.name}</b>
-              {offer.source &&
-                !offer.name.endsWith(" · " + offer.source.major) && (
-                  <small>{offer.source.major}</small>
-                )}
+              <h2>
+                <span className="school-index" aria-hidden="true">
+                  {i + 1}
+                </span>
+                {offer.name}
+              </h2>
+              <small>
+                {offer.source &&
+                !offer.name.endsWith(" · " + offer.source.major)
+                  ? offer.source.major
+                  : ""}
+              </small>
               <div className="price">
-                <small>Year {year} after aid</small>
-                <strong>{money(costs[i][year - 1].annual)}</strong>
+                <small>
+                  {year === 1
+                    ? "Year 1 after aid"
+                    : "Total through year " + year}
+                </small>
+                <strong>{money(costs[i][year - 1].running)}</strong>
+                <div className="cost-track" aria-hidden="true">
+                  <span
+                    style={{
+                      transform:
+                        "scaleX(" +
+                        costs[i][year - 1].running /
+                          Math.max(
+                            1,
+                            ...costs.map((c) => c[year - 1].running),
+                          ) +
+                        ")",
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="annual">
                 {year > 1 && (
-                  <>
-                    <small>Total through year {year}</small>
-                    <strong>{money(costs[i][year - 1].running)}</strong>
-                  </>
+                  <div>
+                    Year {year} after aid{" "}
+                    <b>{money(costs[i][year - 1].annual)}</b>
+                  </div>
                 )}
+                <div>
+                  {offer.aid ? "Aid duration" : "No aid included"}{" "}
+                  {offer.aid > 0 && (
+                    <b>
+                      {offer.years === 1
+                        ? "First year only"
+                        : offer.years + " years"}
+                    </b>
+                  )}
+                </div>
               </div>
               <button
                 className="link"
@@ -398,185 +501,181 @@ function Comparison({
           </section>
         ))}
       </div>
-      <p role="status" className="verdict">
-        <b>
-          {gap === 0
-            ? "Both schools cost the same"
-            : offers[gap > 0 ? 0 : 1].name +
-              " costs " +
-              money(Math.abs(gap)) +
-              " less"}{" "}
-          {period}.
-        </b>
-      </p>
       <p className="fine">
         {!custom && "Estimated costs. "}
         {offers.some((v) => v.aid > 0) ? "Aid renewal is not guaranteed. " : ""}
         Loan interest excluded.
       </p>
-      {offers.some((v) => v.aid > 0) && (
-        <details className="fold">
-          <summary>Adjust scholarship renewal</summary>
-          <div className="grid">
-            <label>
-              School
-              <select
-                aria-label="Explore scholarship for"
-                value={active}
-                onChange={(e) => focus(+e.target.value)}
-              >
-                {offers.map((v, i) => (
-                  <option key={i} value={i}>
-                    {v.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {o.aid > 0 && (
+      <div className="breakdowns">
+        {offers.some((v) => v.aid > 0) && (
+          <details className="fold">
+            <summary>Adjust scholarship renewal</summary>
+            <div className="grid">
               <label>
-                How long will you receive {money(o.aid)} a year?
+                School
                 <select
-                  aria-label="Years of aid"
-                  value={o.years}
-                  onChange={(e) => update({ years: +e.target.value })}
+                  aria-label="Explore scholarship for"
+                  value={active}
+                  onChange={(e) => focus(+e.target.value)}
                 >
-                  {years.map((y) => (
-                    <option key={y} value={y}>
-                      {y === 1 ? "First year only" : y + " years"}
+                  {offers.map((v, i) => (
+                    <option key={i} value={i}>
+                      {v.name}
                     </option>
                   ))}
                 </select>
               </label>
-            )}
-          </div>
-          <p className="threshold" aria-live="polite">
-            {!o.aid
-              ? "No aid included for this school."
-              : required === 1
-                ? o.name + " costs less over four years even without renewal."
-                : !required
-                  ? o.name + " would not cost less even with four years of aid."
-                  : o.name +
-                    " needs at least " +
-                    required +
-                    " years of aid to cost less over four years."}
-          </p>
-          <div className="row">
-            {!!o.aid && (
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={o.checked}
-                  onChange={(e) => update({ checked: e.target.checked })}
-                />
-                I checked the renewal terms
-              </label>
-            )}
-            <button className="link" onClick={() => open("email")}>
-              <Mail />
-              Draft an email
-            </button>
-          </div>
-        </details>
-      )}
-      {!custom &&
-        offers.every((v) => v.source?.plan && (!v.aid || v.years === 4)) && (
-          <details className="fold">
-            <summary>Estimated payments after graduation</summary>
-            <div className="grid">
-              {offers.map((v) => {
-                const p = v.source!.plan!;
-                return (
-                  <div key={v.name}>
-                    <h3>{v.name}</h3>
-                    <strong>
-                      {p.kind === "no-loans"
-                        ? "No loans needed"
-                        : p.kind === "no-plan"
-                          ? "Funding shortfall"
-                          : p.monthly != null
-                            ? usd(p.monthly) + " / month to start"
-                            : "Payment unavailable"}
-                    </strong>
-                    {p.kind === "plan" && (
-                      <p>
-                        {p.months ? p.months + " months · " : ""}
-                        {p.repaid != null && usd(p.repaid) + " total repayment"}
-                      </p>
-                    )}
-                    {p.kind === "no-plan" && (
-                      <p>
-                        {p.gap?.total != null
-                          ? usd(p.gap.total) + " uncovered"
-                          : p.gap?.gap != null
-                            ? usd(p.gap.gap) + " more needed each month"
-                            : "See loan options"}
-                      </p>
-                    )}
-                    {v.source?.program && (
-                      <small>{salary(v.source.program)}</small>
-                    )}
-                  </div>
-                );
-              })}
+              {o.aid > 0 && (
+                <label>
+                  How long will you receive {money(o.aid)} a year?
+                  <select
+                    aria-label="Years of aid"
+                    value={o.years}
+                    onChange={(e) => update({ years: +e.target.value })}
+                  >
+                    {years.map((y) => (
+                      <option key={y} value={y}>
+                        {y === 1 ? "First year only" : y + " years"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
-            <p className="fine">
-              GradBuddy assumes aid renews and no contributions from family or
-              work. Similar monthly payments can last different lengths of time.
+            <p className="threshold" aria-live="polite">
+              {!o.aid
+                ? "No aid included for this school."
+                : required === 1
+                  ? o.name + " costs less over four years even without renewal."
+                  : !required
+                    ? o.name +
+                      " would not cost less even with four years of aid."
+                    : o.name +
+                      " needs at least " +
+                      required +
+                      " years of aid to cost less over four years."}
             </p>
+            <div className="row">
+              {!!o.aid && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={o.checked}
+                    onChange={(e) => update({ checked: e.target.checked })}
+                  />
+                  I checked the renewal terms
+                </label>
+              )}
+              <button className="link" onClick={() => open("email")}>
+                <Mail />
+                Draft an email
+              </button>
+            </div>
           </details>
         )}
-      <details className="fold">
-        <summary>Full cost breakdown</summary>
-        <table aria-label="Four-year cost breakdown">
-          <thead>
-            <tr>
-              <th>Net cost</th>
-              {offers.map((v, i) => (
-                <th key={i} className={"tone" + i}>
-                  {v.name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {years.map((y, j) => (
-              <tr key={y} className={year === y ? "current-year" : undefined}>
-                <th>Year {y}</th>
+        {!custom &&
+          offers.every((v) => v.source?.plan && (!v.aid || v.years === 4)) && (
+            <details className="fold">
+              <summary>Estimated payments after graduation</summary>
+              <div className="grid">
+                {offers.map((v) => {
+                  const p = v.source!.plan!;
+                  return (
+                    <div key={v.name}>
+                      <h3>{v.name}</h3>
+                      <strong>
+                        {p.kind === "no-loans"
+                          ? "No loans needed"
+                          : p.kind === "no-plan"
+                            ? "Funding shortfall"
+                            : p.monthly != null
+                              ? usd(p.monthly) + " / month to start"
+                              : "Payment unavailable"}
+                      </strong>
+                      {p.kind === "plan" && (
+                        <p>
+                          {p.months ? p.months + " months · " : ""}
+                          {p.repaid != null &&
+                            usd(p.repaid) + " total repayment"}
+                        </p>
+                      )}
+                      {p.kind === "no-plan" && (
+                        <p>
+                          {p.gap?.total != null
+                            ? usd(p.gap.total) + " uncovered"
+                            : p.gap?.gap != null
+                              ? usd(p.gap.gap) + " more needed each month"
+                              : "See loan options"}
+                        </p>
+                      )}
+                      {v.source?.program && (
+                        <small>{salary(v.source.program)}</small>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="fine">
+                GradBuddy assumes aid renews and no contributions from family or
+                work. Similar monthly payments can last different lengths of
+                time.
+              </p>
+            </details>
+          )}
+        <details className="fold">
+          <summary>Full cost breakdown</summary>
+          <table aria-label="Four-year cost breakdown">
+            <thead>
+              <tr>
+                <th>Net cost</th>
                 {offers.map((v, i) => (
-                  <td key={i}>
-                    {money(costs[i][j].annual)}
-                    {j > 0 && v.aid > 0 && j < v.years && (
-                      <small>Conditional</small>
-                    )}
-                  </td>
+                  <th key={i} className={"tone" + i}>
+                    {v.name}
+                  </th>
                 ))}
               </tr>
-            ))}
-            <tr className="totals">
-              <th>4-year total</th>
-              {offers.map((v, i) => (
-                <td key={i}>{money(total(v))}</td>
+            </thead>
+            <tbody>
+              {years.map((y, j) => (
+                <tr key={y} className={year === y ? "current-year" : undefined}>
+                  <th>Year {y}</th>
+                  {offers.map((v, i) => (
+                    <td key={i}>
+                      {money(costs[i][j].annual)}
+                      {j > 0 && v.aid > 0 && j < v.years && (
+                        <small>Conditional</small>
+                      )}
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          </tbody>
-        </table>
-        {offers.map((v, i) => (
-          <p key={i} className="fine">
-            <b>{v.name}</b> · {money(v.cost)} per year before aid
-            {v.source ? " (" + v.source.housing.replaceAll("_", " ") + ")" : ""}
-            .{" "}
-            {v.aid
-              ? money(v.aid) +
-                " in aid each year for " +
-                v.years +
-                (v.years === 1 ? " year." : " years.")
-              : "No aid included."}{" "}
-            {v.source?.program && salary(v.source.program)}
-          </p>
-        ))}
-        <p className="fine">Annual costs stay flat in USD.</p>
-      </details>
+              <tr className="totals">
+                <th>4-year total</th>
+                {offers.map((v, i) => (
+                  <td key={i}>{money(total(v))}</td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+          {offers.map((v, i) => (
+            <p key={i} className="fine">
+              <b>{v.name}</b> · {money(v.cost)} per year before aid
+              {v.source
+                ? " (" + v.source.housing.replaceAll("_", " ") + ")"
+                : ""}
+              .{" "}
+              {v.aid
+                ? money(v.aid) +
+                  " in aid each year for " +
+                  v.years +
+                  (v.years === 1 ? " year." : " years.")
+                : "No aid included."}{" "}
+              {v.source?.program && salary(v.source.program)}
+            </p>
+          ))}
+          <p className="fine">Annual costs stay flat in USD.</p>
+        </details>
+      </div>
       <button className="primary plan-link" onClick={plan}>
         Open funding planner <ArrowRight />
       </button>
@@ -588,17 +687,16 @@ function App() {
   const pages = [
     ["offers", "Compare"],
     ["budget", "Funding planner"],
-    ["challenge", "Aid challenge"],
     ["minnesota", "International check"],
+    ["challenge", "Aid challenge"],
   ];
   const [page, setPage] = useState(() => {
     const q = new URLSearchParams(location.search).get("demo");
     return pages.find((v) => v[0] === q)?.[0] ?? "offers";
   });
   function navigate(to: string) {
-    history.replaceState(null, "", "?demo=" + to);
+    if (to !== page) history.pushState({ page: to }, "", "?demo=" + to);
     setPage(to);
-    window.scrollTo(0, 0);
   }
   const [offers, set] = useState<Offer[]>([]);
   const [funds, setFunds] = useState(["67085", "73002", "68000", "12"]);
@@ -606,31 +704,82 @@ function App() {
   const [searching, search] = useState(true);
   const [active, focus] = useState(1);
   const [modal, open] = useState("");
+  useEffect(() => {
+    function restore() {
+      const target = new URLSearchParams(location.search).get("demo");
+      open("");
+      setPage(pages.find(([id]) => id === target)?.[0] ?? "offers");
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  const initialPage = useRef(true);
+  useEffect(() => {
+    const heading = document.querySelector<HTMLElement>(
+      "main:not([hidden]):not([hidden] *) h1",
+    );
+    if (heading) {
+      heading.tabIndex = -1;
+      document.title = heading.innerText + " — Second Year";
+      if (!initialPage.current) {
+        window.scrollTo(0, 0);
+        heading.focus({ preventScroll: true });
+      }
+    }
+    initialPage.current = false;
+  }, [page, searching]);
+  const icons = [Columns2, Calculator, Globe2, Trophy];
   return (
     <>
+      <a
+        className="skip"
+        href="#content"
+        onClick={(e) => {
+          e.preventDefault();
+          document
+            .querySelector<HTMLElement>("main:not([hidden]):not([hidden] *) h1")
+            ?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <header>
         <div className="bar">
-          <a className="brand" href="?demo=offers">
+          <a
+            className="brand"
+            href="?demo=offers"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              navigate("offers");
+              search(true);
+              window.scrollTo(0, 0);
+            }}
+          >
             <img src="/book.svg" width="38" alt="" />
             Second Year
           </a>
-          <nav>
-            {pages
-              .filter(([id]) => id !== "challenge")
-              .map(([id, label]) => (
+          <nav aria-label="Main">
+            {pages.map(([id, label], i) => {
+              const Icon = icons[i];
+              return (
                 <a
                   key={id}
                   href={"?demo=" + id}
                   className={page === id ? "selected" : ""}
                   aria-current={page === id ? "page" : undefined}
                   onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+                      return;
                     e.preventDefault();
                     navigate(id);
                   }}
                 >
+                  <Icon aria-hidden="true" />
                   {label}
                 </a>
-              ))}
+              );
+            })}
           </nav>
           <button className="dark" onClick={() => open("edit")}>
             {custom ? <PenLine /> : <Plus />}
@@ -638,65 +787,71 @@ function App() {
           </button>
         </div>
       </header>
-      <main className="intro" hidden={page !== "offers" || !searching}>
-        <div className="mast">
-          <div>
-            <h1>What will college cost?</h1>
-            <p className="subtitle">
-              Compare four years of costs and starting pay. See what changes if
-              your scholarship ends early.
-            </p>
+      <div id="content">
+        <main className="intro" hidden={page !== "offers" || !searching}>
+          <div className="mast">
+            <div className="mast-copy">
+              <h1>What will college cost?</h1>
+              <p className="subtitle">
+                Compare four years of costs and starting pay. See what changes
+                if your scholarship ends early.
+              </p>
+            </div>
+            <a
+              className="quad"
+              href="https://commons.wikimedia.org/wiki/File:University_of_Washington_Quad%2C_Spring_2007.jpg"
+              target="_blank"
+              rel="noreferrer"
+              title="Punctured Bicycle, public domain"
+            >
+              <img
+                src="/quad.jpg"
+                alt="Students walking through the cherry trees at the University of Washington"
+              />
+              <span>
+                <MapPin aria-hidden="true" />
+                University of Washington
+              </span>
+            </a>
           </div>
-          <a
-            className="quad"
-            href="https://commons.wikimedia.org/wiki/File:University_of_Washington_Quad%2C_Spring_2007.jpg"
-            target="_blank"
-            rel="noreferrer"
-            title="Punctured Bicycle, public domain"
-          >
-            <img
-              src="/quad.jpg"
-              alt="Students walking through the cherry trees at the University of Washington"
-            />
-            <span>University of Washington</span>
-          </a>
-        </div>
-        <Universities
-          save={(values) => {
-            set(values);
-            personal(false);
-            focus(values[1].aid ? 1 : 0);
-            search(false);
-            window.scrollTo(0, 0);
-          }}
-        />
-      </main>
-      <div hidden={page !== "budget"}>
-        <Planner offers={offers} compare={() => navigate("offers")} />
-      </div>
-      <div hidden={page !== "challenge"}>
-        <Challenge plan={() => navigate("budget")} />
-      </div>
-      {page === "minnesota" ? (
-        <International values={funds} set={setFunds} />
-      ) : (
-        page === "offers" &&
-        !searching && (
-          <Comparison
-            offers={offers}
-            set={set}
-            active={active}
-            focus={focus}
-            custom={custom}
-            open={open}
-            plan={() => navigate("budget")}
-            back={() => {
-              search(true);
+          <Universities
+            active={page === "offers" && searching && !modal}
+            save={(values) => {
+              set(values);
+              personal(false);
+              focus(values[1].aid ? 1 : 0);
+              search(false);
               window.scrollTo(0, 0);
             }}
           />
-        )
-      )}
+        </main>
+        <div hidden={page !== "budget"}>
+          <Planner offers={offers} compare={() => navigate("offers")} />
+        </div>
+        <div hidden={page !== "challenge"}>
+          <Challenge plan={() => navigate("budget")} />
+        </div>
+        {page === "minnesota" ? (
+          <International values={funds} set={setFunds} />
+        ) : (
+          page === "offers" &&
+          !searching && (
+            <Comparison
+              offers={offers}
+              set={set}
+              active={active}
+              focus={focus}
+              custom={custom}
+              open={open}
+              plan={() => navigate("budget")}
+              back={() => {
+                search(true);
+                window.scrollTo(0, 0);
+              }}
+            />
+          )
+        )}
+      </div>
       <footer>
         <span>
           <GraduationCap /> Financing estimates by{" "}
@@ -711,19 +866,21 @@ function App() {
         <span>
           <LockKeyhole /> No account required
         </span>
-        <a
-          className="link"
-          href="?demo=challenge"
-          onClick={(e) => {
-            e.preventDefault();
-            navigate("challenge");
-          }}
-        >
-          Aid challenge
-        </a>
+        <span>All amounts in USD</span>
       </footer>
       {modal && (
-        <Modal close={() => open("")}>
+        <Modal
+          title={
+            modal === "edit"
+              ? custom
+                ? "Edit my offers"
+                : "Compare my offers"
+              : modal === "finance"
+                ? "Can I afford this?"
+                : "Ask about " + offers[active].name
+          }
+          close={() => open("")}
+        >
           {modal === "edit" ? (
             <Editor
               initial={custom ? offers : undefined}
@@ -737,7 +894,7 @@ function App() {
               }}
             />
           ) : modal === "finance" ? (
-            <Finance o={offers[active]} />
+            <Finance o={offers[active]} close={() => open("")} />
           ) : (
             <>
               <h2>Ask about {offers[active].name}</h2>
