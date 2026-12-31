@@ -24,7 +24,7 @@ Transform Second Year into a polished, modern, intuitive, and engaging student a
 2. **Fixed live GradBuddy API TLS error (`69809f1`):** Updated `dev` and `preview` scripts to run Vite with `node --use-system-ca`; verified `GET /api/gradbuddy` (`2,524` colleges) and live Villanova vs. Case Western Reserve estimates end-to-end.
 3. **Mobile-first audit & refactor (360px–430px, landscape, desktop):**
    - Created `src/sampleOffers.ts` (`createSampleOffers()`, `SCHOOL_NAME_MAX_LENGTH = 120`) and added a test in `src/cost.test.ts` verifying the `$2k → $4k` flip and immutability.
-   - Rewrote hero copy (*"See when a cheaper offer flips"*) and added 1-tap **`Try sample: $2k → $4k flip`** and **`International I-20 example`** buttons so judges never face a blank screen.
+   - Restored the clean original hero banner (*"What will college cost?"*, original subtext and padding, no sample buttons inside the hero) per user preference; `Load sample offers` remains available inside the offer editor and `Reset sample` in the comparison header.
    - Added top-level **break-even callout bar**, card **difference pills** (`Saves $X` / `+$X more` / `Same cost`), and **`? Unconfirmed` / `✓ Confirmed`** renewal status tags.
    - Defaulted mobile `.campus-pair` (`≤700px`) to **stacked full-width cards** with a **`Stacked cards` / `Side by side`** toggle (`44px` touch height).
    - Converted `Full cost breakdown` table (`≤560px`) into clean stacked year cards (`cell-label` + `cell-value`).

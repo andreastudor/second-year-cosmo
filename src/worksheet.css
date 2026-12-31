@@ -12,58 +12,18 @@
   isolation: isolate;
 }
 .mast-copy {
-  width: 56%;
-  padding: 40px 0 60px 4%;
-  position: relative;
-  z-index: 1;
+  width: 53%;
+  padding: 44px 0 64px 4%;
+  pointer-events: none;
 }
 .mast h1 {
-  font-size: clamp(32px, 3.8vw, 50px);
+  font-size: clamp(34px, 3.8vw, 52px);
 }
 .mast p {
-  max-width: 46ch;
-  margin-top: 14px;
+  max-width: 45ch;
+  margin-top: 16px;
   font-size: 17px;
   color: #ebf6f1;
-}
-.sample-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  margin-top: 20px;
-}
-.sample-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--forest);
-  font-size: 14px;
-  font-weight: 660;
-}
-.sample-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  color: #e4f3ec;
-  font-size: 14px;
-  font-weight: 560;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .sample-btn:hover {
-    background: var(--light);
-  }
-  .sample-link:hover {
-    color: white;
-  }
 }
 .quad {
   position: absolute;
@@ -630,23 +590,15 @@
   }
   .mast-copy {
     width: 100%;
-    padding: 24px 20px 30px;
+    padding: 24px 20px 32px;
   }
   .mast h1 {
-    font-size: clamp(24px, 6.4vw, 31px);
+    font-size: clamp(25px, 6.6vw, 32px);
   }
   .mast p {
-    font-size: 15px;
-    margin-top: 10px;
-    max-width: 34ch;
-  }
-  .sample-strip {
-    margin-top: 16px;
-    gap: 6px 12px;
-  }
-  .sample-btn {
-    width: 100%;
     font-size: 14px;
+    margin-top: 10px;
+    max-width: 30ch;
   }
   .quad {
     left: 30%;

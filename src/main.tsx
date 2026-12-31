@@ -21,7 +21,6 @@ import {
   LockKeyhole,
   ChevronRight,
   RotateCcw,
-  Sparkles,
 } from "lucide-react";
 import "@fontsource-variable/public-sans";
 import "@fontsource-variable/source-serif-4";
@@ -980,29 +979,11 @@ function App() {
         <main className="intro" hidden={page !== "offers" || !searching}>
           <div className="mast">
             <div className="mast-copy">
-              <h1>See when a cheaper offer flips</h1>
+              <h1>What will college cost?</h1>
               <p className="subtitle">
-                Compare two college offers over four years. Find the exact
-                scholarship renewals that keep the lower price.
+                Compare four years of costs and starting pay. See what changes
+                if your scholarship ends early.
               </p>
-              <div className="sample-strip">
-                <button
-                  type="button"
-                  className="sample-btn"
-                  onClick={loadSampleOffers}
-                >
-                  <Sparkles aria-hidden="true" />
-                  Try sample: $2k → $4k flip
-                </button>
-                <button
-                  type="button"
-                  className="sample-link"
-                  onClick={() => navigate("minnesota")}
-                >
-                  International I-20 example
-                  <ArrowRight aria-hidden="true" />
-                </button>
-              </div>
             </div>
             <a
               className="quad"
